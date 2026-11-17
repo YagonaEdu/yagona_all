@@ -458,27 +458,25 @@
    a quieter girih pattern fading out, glassy arches; a light glow on the right.
    ============================================================ */
 
+/* Calm and modest: one deep navy with a barely visible shift of tone. */
 .lg-brand {
   background:
-    radial-gradient(720px 520px at 8% -10%, rgba(45, 107, 234, 0.55), transparent 62%),
-    radial-gradient(760px 560px at 100% 105%, rgba(18, 153, 139, 0.42), transparent 60%),
-    radial-gradient(420px 320px at 70% 40%, rgba(95, 224, 210, 0.12), transparent 70%),
-    linear-gradient(160deg, #0d1c4d 0%, #14275e 46%, #1a3a8c 100%);
+    radial-gradient(900px 700px at 0% 0%, rgba(45, 107, 234, 0.18), transparent 60%),
+    linear-gradient(180deg, #13255a 0%, #0f1f4d 100%);
 }
 
 .lg-pattern {
-  opacity: 0.32;
+  opacity: 0.18;
   -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.75) 45%, transparent 100%);
   mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.75) 45%, transparent 100%);
 }
 
 .lg-arch {
-  opacity: 0.55;
-  filter: drop-shadow(0 30px 60px rgba(5, 15, 45, 0.45));
+  opacity: 0.35;
 }
 
 .lg-arch-inner {
-  opacity: 0.7;
+  opacity: 0.45;
 }
 
 /* A soft light line on the panel edge, so the two halves meet cleanly. */
@@ -493,21 +491,12 @@
   pointer-events: none;
 }
 
-.lg-hero h1 {
-  text-shadow: 0 10px 30px rgba(5, 15, 45, 0.35);
-}
-
 .lg-feature-icon {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 /* Right side: white with a faint blue glow in the corners instead of a flat page. */
 .lg-panel {
-  background:
-    radial-gradient(560px 420px at 100% 0%, rgba(45, 107, 234, 0.07), transparent 65%),
-    radial-gradient(520px 420px at 0% 100%, rgba(18, 153, 139, 0.06), transparent 65%),
-    #fff;
+  background: #fff;
 }
