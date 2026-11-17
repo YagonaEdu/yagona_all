@@ -1082,3 +1082,144 @@
     font-size: 11px;
   }
 }
+
+/* ============================================================
+   Full-screen chat (like ChatGPT): the tutor fills all the space under the top bar.
+   The page itself does not scroll — only the messages do; the input stays at the bottom;
+   messages keep a readable centred column.
+   ============================================================ */
+
+/* The cabinet content is width-limited (1240px) for ordinary pages; not for the chat. */
+.sx-content.st-content:has(> .tu-shell) {
+  max-width: none;
+  padding: 16px 20px;
+}
+
+.tu-shell {
+  --tu-top: 76px; /* height of the cabinet top bar */
+  --tu-pad: 32px; /* content padding above + below */
+  width: 100%;
+  max-width: none;
+  height: calc(100vh - var(--tu-top) - var(--tu-pad));
+  height: calc(100dvh - var(--tu-top) - var(--tu-pad));
+  min-height: 420px;
+  margin: 0;
+  gap: 16px;
+}
+
+.tu-side {
+  position: static;
+  height: 100%;
+  max-height: none;
+  flex-basis: 280px;
+  width: 280px;
+}
+
+.tu-shell .tu-page {
+  max-width: none;
+  min-height: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0 4px;
+  gap: 12px;
+}
+
+/* Everything in the chat column is centred and readable; the column scrolls. */
+.tu-shell .tu-page > :is(.tu-welcome, .tu-error, .tu-attached, .tu-input, .tu-help) {
+  width: 100%;
+  max-width: 900px;
+  margin-inline: auto;
+}
+
+.tu-shell .tu-attached {
+  width: auto;
+  align-self: center;
+  margin-inline: 0;
+  max-width: min(900px, 100%);
+}
+
+.tu-shell .tu-welcome,
+.tu-shell .tu-thread {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.tu-shell .tu-thread {
+  padding-inline: max(4px, calc((100% - 900px) / 2));
+  scrollbar-gutter: stable;
+}
+
+.tu-shell .tu-input {
+  position: static;
+  flex: none;
+}
+
+.tu-shell .tu-help {
+  flex: none;
+  margin: -4px auto 0;
+}
+
+/* Tablets: the chat list is a drawer (see above); the top bar is the same height. */
+@media (max-width: 900px) {
+  .tu-side {
+    position: fixed;
+    height: auto;
+    width: min(300px, 84vw);
+  }
+}
+
+/* Phones: top bar 60px; the fixed bottom menu ≈ 66px + the iPhone home bar. */
+@media (max-width: 767px) {
+  .sx-content.st-content:has(> .tu-shell) {
+    padding: 10px 10px calc(76px + env(safe-area-inset-bottom));
+  }
+
+  .tu-shell {
+    --tu-top: 60px;
+    --tu-pad: 20px;
+    height: calc(100dvh - var(--tu-top) - var(--tu-pad) - 66px - env(safe-area-inset-bottom));
+    min-height: 360px;
+  }
+
+  .tu-shell .tu-page {
+    padding: 0;
+    gap: 8px;
+  }
+
+  .tu-shell .tu-input {
+    bottom: auto;
+  }
+
+  .tu-shell .tu-thread {
+    padding-inline: 2px;
+    gap: 16px;
+  }
+
+  .tu-welcome {
+    padding: 8px 0;
+    gap: 12px;
+  }
+
+  .tu-orb {
+    transform: scale(0.8);
+  }
+}
+
+/* Short screens (landscape phones, small laptops): no fixed height, normal page scroll. */
+@media (max-height: 480px) {
+  .tu-shell {
+    height: auto;
+  }
+
+  .tu-shell .tu-welcome,
+  .tu-shell .tu-thread {
+    overflow: visible;
+  }
+}
+
+/* Centred, but never cut at the top when the greeting is taller than the space. */
+.tu-shell .tu-welcome {
+  align-content: safe center;
+}
