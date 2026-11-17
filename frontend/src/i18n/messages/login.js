@@ -1,5 +1,9 @@
 /* Login screen and centre picker (Figma «00 · Вход»). */
 export const login = {
+  eyebrow: { ru: "Теперь с Yagona AI", uz: "Endi Yagona AI bilan", en: "Now with Yagona AI" },
+  showLab: { ru: "Проверено Yagona Lab", uz: "Yagona Lab tekshirdi", en: "Checked by Yagona Lab" },
+  showAttendance: { ru: "посещаемость за неделю", uz: "haftalik davomat", en: "attendance this week" },
+  showCheck: { ru: "Тетрадь проверена AI за 5 с", uz: "Daftar AI bilan 5 soniyada tekshirildi", en: "Notebook checked by AI in 5 s" },
   heroTitle: {
     ru: "Управляйте учебным центром легко",
     uz: "O‘quv markazini oson boshqaring",

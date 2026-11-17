@@ -511,3 +511,196 @@
     radial-gradient(520px 420px at 0% 100%, rgba(18, 153, 139, 0.06), transparent 65%),
     #fff;
 }
+
+/* ============================================================
+   Brand panel showcase: floating glass cards with the product inside.
+   ============================================================ */
+
+.lg-brand-inner { gap: 0; }
+
+.lg-show {
+  position: relative;
+  flex: 1;
+  min-height: 250px;
+  margin: 28px 0 8px;
+}
+
+.lg-glass {
+  position: absolute;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 20px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
+  box-shadow: 0 24px 50px -24px rgba(3, 10, 35, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: #fff;
+  animation: lg-float 7s ease-in-out infinite;
+}
+
+.lg-show-chat {
+  top: 8%;
+  left: 0;
+  width: min(330px, 78%);
+  padding: 16px 16px 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.lg-show-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.lg-show-spark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #2d6bea, #12998b);
+  font-size: 13px;
+}
+
+.lg-show-live {
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: #5fe0d2;
+  box-shadow: 0 0 0 4px rgba(95, 224, 210, 0.2);
+}
+
+.lg-bubble {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+
+.lg-bubble.is-me {
+  justify-self: end;
+  border-bottom-right-radius: 4px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #14275e;
+  font-weight: 600;
+}
+
+.lg-bubble.is-ai {
+  justify-self: start;
+  border-bottom-left-radius: 4px;
+  background: rgba(13, 28, 77, 0.55);
+  color: #e6edf7;
+}
+
+.lg-bubble b { color: #5fe0d2; }
+
+.lg-show-tag {
+  justify-self: start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(95, 224, 210, 0.16);
+  color: #8ff0e4;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.lg-show-ring {
+  top: 2%;
+  right: 4%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px 12px 12px;
+  animation-delay: -2.5s;
+}
+
+.lg-show-ring span { display: grid; }
+.lg-show-ring strong { font-size: 20px; line-height: 1.1; }
+.lg-show-ring small { color: #c5d0ee; font-size: 12px; }
+
+.lg-ring-bg { fill: none; stroke: rgba(255, 255, 255, 0.14); stroke-width: 5; }
+.lg-ring-fg {
+  fill: none;
+  stroke: #5fe0d2;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 113;
+  stroke-dashoffset: 9;
+  transform: rotate(-90deg);
+  transform-origin: 22px 22px;
+}
+
+.lg-show-chip {
+  right: 8%;
+  bottom: 6%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 16px 11px 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  animation-delay: -4.5s;
+}
+
+.lg-show-check {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #12998b;
+  font-size: 13px;
+}
+
+@keyframes lg-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+/* Eyebrow over the hero title. */
+.lg-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 16px;
+  padding: 6px 14px;
+  border: 1px solid rgba(95, 224, 210, 0.35);
+  border-radius: 999px;
+  background: rgba(18, 153, 139, 0.16);
+  color: #8ff0e4;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.lg-hero { margin-top: 0; }
+
+/* Feature rows as glass strips. */
+.lg-features { gap: 10px; margin-top: 30px; }
+
+.lg-features li {
+  padding: 10px 14px 10px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.lg-features li:hover {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* Not enough height: the showcase steps aside, the hero keeps its place. */
+@media (max-height: 820px) {
+  .lg-show { display: none; }
+  .lg-hero { margin-top: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-glass { animation: none; }
+}
