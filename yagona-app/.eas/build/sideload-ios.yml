@@ -1,0 +1,50 @@
+# Unsigned iOS build for a physical iPhone, made on the free EAS plan without an Apple Developer account.
+# The resulting yagona-unsigned.ipa is signed on Windows by Sideloadly with a free Apple ID.
+# Run: npx eas-cli build -p ios --profile sideload
+build:
+  name: Yagona unsigned IPA (sideload)
+  steps:
+    - eas/checkout
+    - eas/install_node_modules
+    - eas/resolve_build_config
+    - eas/prebuild
+    - run:
+        name: Install CocoaPods
+        working_directory: ./ios
+        command: pod install
+    - run:
+        name: Build Release app for iPhone (no code signing)
+        command: |
+          set -eo pipefail
+          mkdir -p build
+          WORKSPACE=$(ls -d ios/*.xcworkspace | head -1)
+          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+          echo "Workspace: $WORKSPACE, scheme: $SCHEME, API: $EXPO_PUBLIC_API_URL"
+          xcodebuild \
+            -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build/derived \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build > build/xcodebuild.log 2>&1 || { grep -E "error:" build/xcodebuild.log | head -40; tail -40 build/xcodebuild.log; exit 1; }
+          grep -E "\*\* BUILD" build/xcodebuild.log
+    - run:
+        name: Package unsigned IPA
+        command: |
+          set -eo pipefail
+          APP=$(ls -d build/derived/Build/Products/Release-iphoneos/*.app | head -1)
+          echo "App bundle: $APP"
+          ls "$APP" | head -50
+          rm -rf build/Payload && mkdir -p build/Payload
+          cp -R "$APP" build/Payload/
+          (cd build && zip -qry yagona-unsigned.ipa Payload)
+          ls -lh build/yagona-unsigned.ipa
+    - eas/upload_artifact:
+        name: Upload IPA
+        inputs:
+          type: build-artifact
+          path: build/yagona-unsigned.ipa
