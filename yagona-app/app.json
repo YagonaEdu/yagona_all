@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "Yagona",
+    "slug": "yagona-student",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/yagona-logo.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/yagona-logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFFFF"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "softwareKeyboardLayoutMode": "resize",
+      "usesCleartextTraffic": true,
+      "adaptiveIcon": {
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/yagona-logo.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/yagona-logo.png"
+    },
+    "plugins": [
+      "expo-font",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Yagona использует камеру, чтобы сфотографировать тетрадь при сдаче задания.",
+          "photosPermission": "Yagona открывает галерею, чтобы прикрепить фото к заданию."
+        }
+      ]
+    ]
+  }
+}

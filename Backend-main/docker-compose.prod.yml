@@ -1,0 +1,142 @@
+# Run with:
+#   docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
+# --env-file feeds ${...} below (POSTGRES_*, REDIS_PASSWORD) and keeps the local-dev .env out.
+
+name: yagona
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-app: &app
+  image: yagona-backend:${IMAGE_TAG:-latest}
+  build:
+    context: .
+    dockerfile: Dockerfile
+  env_file: .env.production
+  environment:
+    DJANGO_SETTINGS_MODULE: edu.settings.production
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  logging: *default-logging
+
+services:
+  # One-shot: migrations + static files before web/worker start.
+  release:
+    <<: *app
+    restart: "no"
+    command:
+      - sh
+      - -c
+      - python manage.py migrate --noinput && python manage.py collectstatic --noinput --clear
+    volumes:
+      - static:/app/staticfiles
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  web:
+    <<: *app
+    expose:
+      - "8000"
+    volumes:
+      - media:/app/media
+    depends_on:
+      release:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import os,urllib.request as u; h=os.environ['DJANGO_ALLOWED_HOSTS'].split(',')[0].strip(); u.urlopen(u.Request('http://127.0.0.1:8000/api/v1/health/ready', headers={'Host': h, 'X-Forwarded-Proto': 'https'}), timeout=5)"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  worker:
+    <<: *app
+    command: ["celery", "-A", "edu", "worker", "--loglevel=INFO", "--concurrency=${CELERY_CONCURRENCY:-2}"]
+    stop_grace_period: 60s
+    volumes:
+      - media:/app/media
+    depends_on:
+      release:
+        condition: service_completed_successfully
+
+  # Celery beat is not configured; the reminders command is idempotent. Keep exactly ONE replica.
+  scheduler:
+    <<: *app
+    init: true
+    command:
+      - sh
+      - -c
+      - |
+        while true; do
+          python manage.py send_learning_reminders || echo "send_learning_reminders failed" >&2
+          sleep "$${REMINDERS_INTERVAL_SECONDS:-600}"
+        done
+    depends_on:
+      release:
+        condition: service_completed_successfully
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env.production}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env.production}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.production}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging: *default-logging
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    # Broker + throttle cache: AOF so queued tasks survive a restart.
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?set REDIS_PASSWORD in .env.production}"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging: *default-logging
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./deploy/certs:/etc/nginx/certs:ro
+      - ./deploy/certbot:/var/www/certbot:ro
+      - static:/srv/static:ro
+      # media is intentionally NOT mounted: files go only through /api/v1/files/<token>.
+    depends_on:
+      web:
+        condition: service_healthy
+    logging: *default-logging
+
+volumes:
+  pgdata:
+  redisdata:
+  media:
+  static:

@@ -1,0 +1,59 @@
+# ===== Yagona AI — one repository: Backend-main/, frontend/, yagona-app/ =====
+# Each folder also has its own .gitignore; this file covers the whole tree.
+
+# --- secrets: real env files never go to git (examples do) ---
+.env
+.env.*
+!.env.example
+!.env.production.example
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.mobileprovision
+Backend-main/deploy/certs/
+Backend-main/deploy/certbot/
+
+# --- local backups and archives ---
+_git-backup/
+*.rar
+*.zip
+*.7z
+
+# --- Python / Django ---
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+staticfiles/
+Backend-main/media/
+logs/
+.bootstrap/
+
+# --- Node / Vite / Expo ---
+node_modules/
+dist/
+web-build/
+.expo/
+expo-env.d.ts
+.metro-health-check*
+*.tsbuildinfo
+yagona-app/ios/
+yagona-app/android/
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+*.log
+
+# --- editors, OS, local AI-assistant settings ---
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+.claude/

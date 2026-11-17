@@ -1,0 +1,18 @@
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+exclude = ["venv", ".venv", "migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["B008"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "edu.settings.test"
+python_files = ["tests.py", "test_*.py", "*_tests.py"]
+
+
+[tool.ruff.lint.per-file-ignores]
+# Lesson texts and demo seeds: long string literals are content, not code.
+"mathlab/content*.py" = ["E501"]
+"*/management/commands/seed_*.py" = ["E501"]

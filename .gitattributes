@@ -1,0 +1,11 @@
+# Normalise line endings in the repository (LF), whatever the OS
+* text=auto
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.ttf binary
+*.woff binary
+*.woff2 binary

@@ -1,0 +1,298 @@
+import { API_BASE, API_ORIGIN } from "./config";
+import { clearSession, loadSession, saveSession, updateSession } from "./session";
+import { DEMO_LOGIN, demoTokens, mockRequest } from "./data/mockServer";
+
+export { API_ORIGIN };
+
+const FETCH_MS = 12000;
+
+function isNetworkFailure(error) {
+  const message = String(error?.message || error || "");
+  return (
+    error?.name === "AbortError" ||
+    /Network request (timed out|failed)|Failed to fetch|fetch failed|Network Error|NetworkError|aborted|cancell?ed/i.test(message)
+  );
+}
+
+async function fetchWithTimeout(url, options, timeoutMs = FETCH_MS) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (error) {
+    if (isNetworkFailure(error)) {
+      const wrapped = new Error("NETWORK_TIMEOUT");
+      wrapped.cause = error;
+      throw wrapped;
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export class ApiError extends Error {
+  constructor(status, payload) {
+    super(formatMessage(status, payload));
+    this.status = status;
+    this.payload = payload;
+  }
+}
+
+function formatMessage(status, payload) {
+  if (!payload) return `Ошибка ${status}`;
+  if (payload.message) return String(payload.message);
+  const details = flattenDetails(payload.details);
+  if (details) return details;
+  if (payload.detail) return String(payload.detail);
+  return `Ошибка ${status}`;
+}
+
+function flattenDetails(details) {
+  if (!details) return "";
+  if (typeof details === "string") return details;
+  if (Array.isArray(details)) return details.map(String).join(", ");
+  if (typeof details === "object") {
+    return Object.entries(details)
+      .map(([key, value]) => `${key}: ${flattenDetails(value)}`)
+      .join("; ");
+  }
+  return String(details);
+}
+
+async function parseBody(response) {
+  if (response.status === 204) return null;
+  const text = await response.text();
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { message: text };
+  }
+}
+
+// Called when the login has expired for good (the refresh token was
+// rejected): the app goes back to the login screen.
+const expiredListeners = new Set();
+export function onSessionExpired(listener) {
+  expiredListeners.add(listener);
+  return () => expiredListeners.delete(listener);
+}
+
+async function expireSession() {
+  await clearSession();
+  expiredListeners.forEach((listener) => {
+    try {
+      listener();
+    } catch {
+      // A listener error must not hide the original 401.
+    }
+  });
+}
+
+// The server rotates refresh tokens and blocks the old one right away, so
+// only one refresh may run at a time. Requests that get a 401 together all
+// wait for the same refresh instead of each trying (and failing) on their own.
+let refreshing = null;
+
+function refreshAccess() {
+  if (!refreshing) {
+    refreshing = doRefresh().finally(() => {
+      refreshing = null;
+    });
+  }
+  return refreshing;
+}
+
+async function doRefresh() {
+  const session = await loadSession();
+  if (!session?.refresh) return false;
+  const response = await fetchWithTimeout(`${API_BASE}/auth/refresh`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ refresh: session.refresh }),
+  });
+  const data = await parseBody(response);
+  if (!response.ok || !data?.access) {
+    // 401/400: the refresh token is dead. Other errors (server down) keep the
+    // session so the next try can still work.
+    if (response.status === 401 || response.status === 400 || response.ok) await expireSession();
+    return false;
+  }
+  await updateSession({ access: data.access, refresh: data.refresh || session.refresh });
+  return true;
+}
+
+export async function request(
+  path,
+  // timeout: AI answers (AI Ustoz) may take much longer than ordinary requests.
+  { method = "GET", body, tenant = true, tenantId, retry = true, timeout } = {},
+) {
+  const session = (await loadSession()) || {};
+  if (session.demo) {
+    return mockRequest(path, { method, body, tenantId: tenantId || session.tenantId });
+  }
+  const headers = { Accept: "application/json" };
+  // FormData (file uploads) sets its own multipart Content-Type with a boundary.
+  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
+  if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
+  if (session.access) headers.Authorization = `Bearer ${session.access}`;
+  const activeTenant = tenantId || session.tenantId;
+  if (tenant && activeTenant) headers["X-Tenant-ID"] = activeTenant;
+
+  const response = await fetchWithTimeout(`${API_BASE}${path}`, {
+    method,
+    headers,
+    body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
+  }, timeout);
+
+  if (response.status === 401 && retry && session.refresh) {
+    // Another request may have refreshed the token while this one was on the way.
+    const latest = await loadSession();
+    const ok = latest?.access && latest.access !== session.access ? true : await refreshAccess();
+    if (ok) return request(path, { method, body, tenant, tenantId, retry: false, timeout });
+  } else if (response.status === 401 && !retry && session.access) {
+    // Still 401 with a fresh token: the account was blocked or logged out elsewhere.
+    await expireSession();
+  }
+
+  const data = await parseBody(response);
+  if (!response.ok) throw new ApiError(response.status, data);
+  return data;
+}
+
+export const api = {
+  get: (path, options) => request(path, { ...options, method: "GET" }),
+  post: (path, body, options) => request(path, { ...options, method: "POST", body }),
+  put: (path, body, options) => request(path, { ...options, method: "PUT", body }),
+  patch: (path, body, options) => request(path, { ...options, method: "PATCH", body }),
+  delete: (path, options) => request(path, { ...options, method: "DELETE" }),
+};
+
+export function unwrapList(payload) {
+  if (Array.isArray(payload)) return payload;
+  if (payload && Array.isArray(payload.results)) return payload.results;
+  return [];
+}
+
+export async function getList(path, options) {
+  return unwrapList(await api.get(path, options));
+}
+
+export async function getOptionalList(path, options) {
+  try {
+    return { items: await getList(path, options), error: null };
+  } catch (error) {
+    if (error?.status === 403) return { items: [], error: null, forbidden: true };
+    return { items: [], error };
+  }
+}
+
+export async function getOptional(path, options) {
+  try {
+    return { data: await api.get(path, options), error: null };
+  } catch (error) {
+    if (error?.status === 403) return { data: null, error: null, forbidden: true };
+    return { data: null, error };
+  }
+}
+
+// Offline demo account: no backend needed, data comes from data/mockServer.js.
+export async function loginDemo() {
+  const tokens = demoTokens();
+  const memberships = mockRequest("/me/tenants");
+  await saveSession({ ...tokens, demo: true, memberships, tenantId: memberships[0].tenant_id });
+  return memberships[0];
+}
+
+export async function login(identifier, password) {
+  if (String(identifier).trim().toLowerCase() === DEMO_LOGIN) return loginDemo();
+  const previous = (await loadSession()) || {};
+  await clearSession();
+  const tokens = await api.post("/auth/token", { identifier, password }, { tenant: false, retry: false });
+  await saveSession({
+    access: tokens.access,
+    refresh: tokens.refresh,
+    user: tokens.user,
+    tenantId: null,
+    memberships: [],
+  });
+  let memberships;
+  try {
+    memberships = await api.get("/me/tenants", { tenant: false });
+  } catch (error) {
+    // Half a login must not stay on the phone: the next start would open an
+    // empty cabinet.
+    await clearSession();
+    throw error;
+  }
+  if (!Array.isArray(memberships) || !memberships.length) {
+    await clearSession();
+    throw new Error("У аккаунта нет учебного центра.");
+  }
+  const tenantId = memberships.some((item) => item.tenant_id === previous.tenantId)
+    ? previous.tenantId
+    : memberships[0].tenant_id;
+  await saveSession({
+    access: tokens.access,
+    refresh: tokens.refresh,
+    user: tokens.user,
+    memberships,
+    tenantId,
+  });
+  return memberships.find((item) => item.tenant_id === tenantId) || memberships[0];
+}
+
+export function currentMembership(session) {
+  if (!session?.memberships?.length) return null;
+  return (
+    session.memberships.find((item) => item.tenant_id === session.tenantId) || session.memberships[0]
+  );
+}
+
+// Backend roles (tenants.Membership.Role) → which cabinet the app opens.
+// Staff who run the centre share the owner's cabinet; the backend still
+// checks every request, so an accountant simply gets 403 on what it can't see.
+export const OWNER_ROLES = ["owner", "admin", "accountant"];
+export const TEACHER_ROLES = ["teacher"];
+
+export function cabinetFor(session) {
+  if (!session) return null;
+  // The offline demo only has student data.
+  if (session.demo) return "student";
+  const role = currentMembership(session)?.role;
+  if (OWNER_ROLES.includes(role)) return "owner";
+  if (TEACHER_ROLES.includes(role)) return "teacher";
+  return "student";
+}
+
+export async function switchTenant(tenantId) {
+  const session = (await loadSession()) || {};
+  const membership = (session.memberships || []).find(
+    (item) => String(item.tenant_id) === String(tenantId),
+  );
+  if (!membership) {
+    throw new Error("Учебный центр не найден.");
+  }
+  await updateSession({ tenantId: membership.tenant_id, studentId: null });
+  return membership;
+}
+
+// Ends the login on the server too (the refresh token stops working), then
+// forgets it on the phone. Works offline: the phone side always happens.
+export async function logout() {
+  const session = await loadSession();
+  if (session?.refresh && !session.demo) {
+    try {
+      await request("/auth/logout", {
+        method: "POST",
+        body: { refresh: session.refresh },
+        tenant: false,
+        retry: false,
+      });
+    } catch {
+      // Offline or already expired: nothing more to do on the server.
+    }
+  }
+  await clearSession();
+}

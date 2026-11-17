@@ -1,0 +1,15 @@
+Django==5.2.15
+djangorestframework==3.16.1
+djangorestframework-simplejwt==5.5.1
+django-filter==25.1
+django-cors-headers==4.7.0
+drf-spectacular==0.30.0
+dj-database-url==2.3.0
+psycopg[binary]>=3.2.9,<3.3
+celery==5.5.3
+redis>=5.2,<7
+httpx==0.28.1
+python-dotenv==1.1.1
+argon2-cffi>=23.1,<26
+
+gunicorn==23.0.0
