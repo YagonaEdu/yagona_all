@@ -25,6 +25,7 @@ import NotificationsScreen from "../screens/NotificationsScreen";
 import ParentsScreen from "../screens/ParentsScreen";
 import PaymentScreen from "../screens/PaymentScreen";
 import PersonalScreen from "../screens/PersonalScreen";
+import ProgressScreen from "../screens/ProgressScreen";
 import RewardsScreen from "../screens/RewardsScreen";
 import SettingsScreen from "../screens/SettingsScreen";
 import SupportScreen from "../screens/SupportScreen";
@@ -81,6 +82,8 @@ const DETAIL_SCREENS = {
   CombinedSchedule: CombinedScheduleScreen,
   Schedule: ScheduleScreen,
   Vocab: VocabScreen,
+  // Grades and achievements: opened from Home and Profile (no longer a bottom tab).
+  Progress: ProgressScreen,
 };
 
 export default function RootNavigator({ session, onLoggedIn, onLogout }) {

@@ -7,7 +7,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLanguage } from "../i18n/LanguageContext";
 import HomeScreen from "../screens/HomeScreen";
 import ProfileScreen from "../screens/ProfileScreen";
-import ProgressScreen from "../screens/ProgressScreen";
 import PracticeScreen from "../screens/PracticeScreen";
 import StudyScreen from "../screens/StudyScreen";
 import TutorScreen from "../screens/TutorScreen";
@@ -25,7 +24,6 @@ const TABS = {
   // Yagona AI: a gradient icon in line with the other tabs.
   Tutor: { icon: "sparkles", active: "sparkles", label: "tutorTab", special: true },
   Practice: { icon: "flash-outline", active: "flash", label: "dz_practice" },
-  Progress: { icon: "star-outline", active: "star", label: "progress" },
   Profile: { icon: "person-outline", active: "person", label: "profile" },
 };
 
@@ -116,7 +114,6 @@ export default function MainTabs() {
       <Tab.Screen name="Study" component={StudyScreen} />
       <Tab.Screen name="Tutor" component={TutorScreen} />
       <Tab.Screen name="Practice" component={PracticeScreen} />
-      <Tab.Screen name="Progress" component={ProgressScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
   );

@@ -89,6 +89,11 @@ export default function ProfileScreen({ navigation }) {
           onPress={() => navigation.navigate("Payment")}
         />
         <ListRow
+          icon="star-outline"
+          title={t("progress")}
+          onPress={() => navigation.navigate("Progress")}
+        />
+        <ListRow
           icon="people-outline"
           title={t("parents")}
           subtitle={t("parentsSub")}

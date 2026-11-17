@@ -85,7 +85,7 @@ export default function ProgressScreen({ navigation, route }) {
     }
   }, [route?.params?.section, navigation]);
   return (
-    <Screen title={t("progress")}>
+    <Screen title={t("progress")} onBack={navigation.goBack}>
       <Segmented
         value={section}
         onChange={setSection}
