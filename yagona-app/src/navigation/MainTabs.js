@@ -22,7 +22,7 @@ const StyleSheetFill = { position: "absolute", top: 0, left: 0, right: 0, bottom
 const TABS = {
   Home: { icon: "home-outline", active: "home", label: "home" },
   Study: { icon: "book-outline", active: "book", label: "study" },
-  // AI Ustoz sits in the middle as a raised round button: the most visible spot.
+  // Yagona AI: a gradient icon in line with the other tabs.
   Tutor: { icon: "sparkles", active: "sparkles", label: "tutorTab", special: true },
   Practice: { icon: "flash-outline", active: "flash", label: "dz_practice" },
   Progress: { icon: "star-outline", active: "star", label: "progress" },
@@ -88,7 +88,7 @@ export function TabBar({ state, navigation, tabs = TABS }) {
           >
             {tab.special ? (
               <View style={[styles.special, focused && styles.specialOn]}>
-                <Ionicons name={tab.icon} size={26} color="#fff" />
+                <Ionicons name={tab.icon} size={20} color="#fff" />
               </View>
             ) : (
               <TabIcon focused={focused} name={focused ? tab.active : tab.icon} color={color} />
