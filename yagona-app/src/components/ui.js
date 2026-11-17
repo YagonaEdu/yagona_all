@@ -645,7 +645,8 @@ const makeStyles = (c) => ({
     paddingHorizontal: space[5],
     paddingTop: space[3],
     paddingBottom: space[12],
-    gap: space[4],
+    // More air between blocks on every screen: easier to scan.
+    gap: space[5],
   },
   footer: {
     paddingVertical: space[3],

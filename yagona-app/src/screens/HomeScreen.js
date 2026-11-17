@@ -113,41 +113,35 @@ export default function HomeScreen({ navigation }) {
           </Pressable>
         </View>
 
-        {!loading ? (
-          <View style={styles.dayLine}>
-            <Text style={styles.dayLineText}>
-              {todayCount ? t("dz_lessonsToday", { count: todayCount }) : t("dz_noLessonsToday")}
-            </Text>
-            <View style={styles.dayLineSep} />
-            <Text style={styles.dayLineText}>
-              {open.length ? t("dz_tasksOpen", { count: open.length }) : t("dz_tasksNone")}
-            </Text>
-          </View>
-        ) : null}
-
-        <TutorCard onPress={() => navigation.navigate("Tutor")} />
-
         {loading ? <Skeleton height={190} /> : <NextLesson navigation={navigation} now={now} />}
 
-        {/* One tap to the things students look for most: the full schedule
-            (no longer a tab), today's words and the exams. */}
+        {/* The four things students open most, big and one tap away (2 × 2). */}
         <View style={styles.quick}>
           <QuickButton
             icon="calendar-clear-outline"
+            tone="blue"
             label={t("dz_quickSchedule")}
             onPress={() => navigation.navigate("Schedule")}
           />
           <QuickButton
+            icon="document-text-outline"
+            tone="amber"
+            label={t("assignments")}
+            count={open.length}
+            onPress={() => navigation.navigate("Study", { section: "assignments" })}
+          />
+          <QuickButton
             icon="language-outline"
+            tone="teal"
             label={t("dz_quickWords")}
             count={vocab.due}
             onPress={() => navigation.navigate(vocab.due ? "Vocab" : "Practice")}
           />
           <QuickButton
-            icon="document-text-outline"
-            label={t("dz_quickExams")}
-            count={study.exams.filter((exam) => exam.status !== "done").length}
-            onPress={() => navigation.navigate("Practice")}
+            icon="star-outline"
+            tone="violet"
+            label={t("grades")}
+            onPress={() => navigation.navigate("Progress")}
           />
         </View>
 
@@ -236,17 +230,23 @@ export default function HomeScreen({ navigation }) {
         {study.demo || study.streak.days > 0 || study.streak.week.some(Boolean) ? (
           <StreakCard streak={study.streak} />
         ) : null}
-        {study.groupGoal ? <GroupGoalCard goal={study.groupGoal} /> : null}
-        {study.praise ? <PraiseCard praise={study.praise} /> : null}
       </Screen>
       <CentersSheet visible={centersOpen} onClose={() => setCentersOpen(false)} navigation={navigation} />
     </>
   );
 }
 
-function QuickButton({ icon, label, count, onPress }) {
+const QUICK_TONES = {
+  blue: ["softBlue", "blue"],
+  amber: ["softAmber", "amber"],
+  teal: ["softTeal", "teal"],
+  violet: ["softViolet", "violet"],
+};
+
+function QuickButton({ icon, tone = "blue", label, count, onPress }) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
+  const [bg, fg] = QUICK_TONES[tone] || QUICK_TONES.blue;
   return (
     <Pressable
       onPress={onPress}
@@ -254,17 +254,17 @@ function QuickButton({ icon, label, count, onPress }) {
       accessibilityLabel={count ? `${label}: ${count}` : label}
       style={({ pressed }) => [styles.quickBtn, pressed && styles.rowPressed]}
     >
-      <View>
-        <Ionicons name={icon} size={22} color={colors.textPrimary} />
-        {count ? (
-          <View style={styles.quickBadge}>
-            <Text style={styles.quickBadgeText}>{count > 99 ? "99+" : count}</Text>
-          </View>
-        ) : null}
+      <View style={[styles.quickIcon, { backgroundColor: colors[bg] || colors.softBlue }]}>
+        <Ionicons name={icon} size={22} color={colors[fg] || colors.blue} />
       </View>
       <Text style={styles.quickLabel} numberOfLines={1}>
         {label}
       </Text>
+      {count ? (
+        <View style={styles.quickBadge}>
+          <Text style={styles.quickBadgeText}>{count > 99 ? "99+" : count}</Text>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -535,35 +535,33 @@ const makeStyles = (c) => ({
   dueText: { fontSize: 13, fontFamily: "Inter_600SemiBold", maxWidth: 120, textAlign: "right" },
   doneRow: { flexDirection: "row", alignItems: "center", gap: space[2], paddingVertical: space[2] },
   doneText: { ...type.body, fontFamily: "Inter_500Medium", color: c.textSecondary },
-  quick: { flexDirection: "row", gap: space[3] },
+  quick: { flexDirection: "row", flexWrap: "wrap", gap: space[3] },
   quickBtn: {
-    flex: 1,
-    minHeight: 72,
+    flexGrow: 1,
+    flexBasis: "45%",
+    minHeight: 64,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[3],
+    paddingHorizontal: space[3],
+    paddingVertical: space[3],
     borderRadius: radius.l,
     backgroundColor: c.surface,
     borderWidth: 1,
     borderColor: c.border,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingHorizontal: space[2],
   },
-  quickLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.textPrimary },
+  quickIcon: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  quickLabel: { flex: 1, fontSize: 15, lineHeight: 20, fontFamily: "Inter_600SemiBold", color: c.textPrimary },
   quickBadge: {
-    position: "absolute",
-    top: -6,
-    right: -12,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    paddingHorizontal: 4,
-    backgroundColor: c.teal,
+    minWidth: 24,
+    height: 24,
+    borderRadius: 12,
+    paddingHorizontal: 6,
+    backgroundColor: c.red,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 2,
-    borderColor: c.surface,
   },
-  quickBadgeText: { fontSize: 10, fontFamily: "Inter_700Bold", color: c.onPrimary },
+  quickBadgeText: { fontSize: 12, fontFamily: "Inter_700Bold", color: "#fff" },
   streak: { gap: space[4] },
   weekRow: { flexDirection: "row", justifyContent: "space-between" },
   weekDay: { alignItems: "center", gap: 6 },
@@ -643,7 +641,7 @@ const makeStyles = (c) => ({
   lessonBtnLightText: { ...type.button, fontSize: 15, color: c.onPrimary },
   task: { flexDirection: "row", alignItems: "center", gap: space[3] },
   taskTitle: { ...type.body, fontFamily: "Inter_700Bold", color: c.textPrimary },
-  taskSub: { ...type.caption, fontFamily: "Inter_400Regular", fontSize: 13, color: c.textSecondary, marginTop: 2 },
+  taskSub: { ...type.caption, fontFamily: "Inter_400Regular", fontSize: 14, lineHeight: 19, color: c.textSecondary, marginTop: 2 },
   safe: { flex: 1, backgroundColor: c.background },
   errorBox: { flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: space[6], gap: space[3] },
   errorTitle: { ...type.h2, color: c.textPrimary, textAlign: "center" },

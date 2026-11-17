@@ -50,7 +50,7 @@ export const MATERIAL_ICONS = {
 export default function StudyScreen({ navigation, route }) {
   const { t } = useLanguage();
   const study = useStudy();
-  const [section, setSection] = useState(route.params?.section || "courses");
+  const [section, setSection] = useState(route.params?.section || "assignments");
 
   useEffect(() => {
     if (route.params?.section) {
@@ -66,8 +66,9 @@ export default function StudyScreen({ navigation, route }) {
         value={section}
         onChange={setSection}
         options={[
-          { value: "courses", label: t("courses") },
+          // Assignments first: what students open the tab for most.
           { value: "assignments", label: t("assignments") },
+          { value: "courses", label: t("courses") },
           { value: "materials", label: t("materials") },
         ]}
       />
