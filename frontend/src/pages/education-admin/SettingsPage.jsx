@@ -405,7 +405,7 @@ function OwnerSettingsPage() {
               <Button type="button" variant="secondary" onClick={() => setSection("documents")}>
                 {t("owSet.viewContract")}
               </Button>
-              <a className="btn btn-primary" href="mailto:support@yagona.uz">
+              <a className="btn btn-primary" href="mailto:support@yagona.app">
                 {t("owSet.contactYagona")}
               </a>
             </div>
@@ -1167,7 +1167,7 @@ function OwnerSettingsPage() {
             </div>
             <a
               className="btn btn-primary"
-              href={`mailto:support@yagona.uz?subject=${encodeURIComponent(`Integration request — ${data?.name || ""}`)}&body=${encodeURIComponent(`Centre: ${data?.name || ""}\nID: ${data?.slug || ""}`)}`}
+              href={`mailto:support@yagona.app?subject=${encodeURIComponent(`Integration request — ${data?.name || ""}`)}&body=${encodeURIComponent(`Centre: ${data?.name || ""}\nID: ${data?.slug || ""}`)}`}
             >
               {t("owSet.intRequest")}
             </a>
@@ -1194,7 +1194,7 @@ function OwnerSettingsPage() {
 
           <div className="settings-integrations-note">
             <p>
-              {t("owSet.intNote")} <a href="mailto:support@yagona.uz">support@yagona.uz</a>
+              {t("owSet.intNote")} <a href="mailto:support@yagona.app">support@yagona.app</a>
             </p>
           </div>
         </section>

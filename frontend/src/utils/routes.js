@@ -7,7 +7,7 @@ export function parseEducationSlug(pathname = "") {
   return match?.[1]?.toLowerCase() || "";
 }
 
-/** inha.education.yagona.uz → inha */
+/** inha.education.yagona.app → inha */
 export function parseEducationSubdomain(hostname = "") {
   const host = String(hostname || "").split(":")[0].toLowerCase();
   const parts = host.split(".");

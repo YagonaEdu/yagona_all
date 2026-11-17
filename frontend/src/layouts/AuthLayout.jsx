@@ -71,7 +71,7 @@ export default function AuthLayout() {
             </ul>
           </div>
 
-          <p className="lg-brand-copy">© {new Date().getFullYear()} Yagona App · yagona.uz</p>
+          <p className="lg-brand-copy">© {new Date().getFullYear()} Yagona App · yagona.app</p>
         </div>
       </aside>
 
