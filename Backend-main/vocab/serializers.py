@@ -1,4 +1,5 @@
 from django.utils import timezone
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
@@ -367,6 +368,7 @@ class ExamResultRowSerializer(serializers.Serializer):
 class PracticeCardSerializer(serializers.ModelSerializer):
     list_title = serializers.CharField(source="list.title", read_only=True)
     box = serializers.SerializerMethodField()
+    exercise = serializers.SerializerMethodField()
 
     class Meta:
         model = VocabWord
@@ -380,11 +382,17 @@ class PracticeCardSerializer(serializers.ModelSerializer):
             "example",
             "part_of_speech",
             "box",
+            "exercise",
         ]
         read_only_fields = fields
 
     def get_box(self, obj) -> int | None:
         return self.context.get("boxes", {}).get(obj.id)
+
+    @extend_schema_field(OpenApiTypes.OBJECT)
+    def get_exercise(self, obj):
+        """The task for this card: choice | reverse | sentence | flashcard (see services)."""
+        return self.context.get("exercises", {}).get(obj.id)
 
 
 class PracticeQueueSerializer(serializers.Serializer):

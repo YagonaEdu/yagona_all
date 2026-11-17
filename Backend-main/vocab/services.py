@@ -1,5 +1,6 @@
 import csv
 import io
+import random
 import re
 import secrets
 from datetime import timedelta
@@ -384,6 +385,56 @@ def practice_queue(student, list_id=None, now=None):
         cards += list(fresh[: PRACTICE_BATCH - len(cards)])
     boxes = {row.word_id: row.box for row in progress.filter(word__in=cards)}
     return due_count, cards, boxes
+
+
+# --- practice exercises -------------------------------------------------------------------
+# Each card of the queue gets a task that fits how well the word is known:
+#   new / box 1 -> "choice":   the word, pick its translation out of 4;
+#   box 2       -> "reverse":  the translation, pick the word out of 4;
+#   box 3+      -> "sentence": write your own sentence with the word (checked by AI).
+# Without 3 other words to mix in, the card stays a plain "flashcard".
+CHOICE_OPTIONS = 4
+
+
+def _options(correct, pool, rng):
+    others = list(
+        {value for value in pool if value and value.strip().lower() != correct.strip().lower()}
+    )
+    if len(others) < CHOICE_OPTIONS - 1:
+        return None
+    options = rng.sample(others, CHOICE_OPTIONS - 1) + [correct]
+    rng.shuffle(options)
+    return options
+
+
+def practice_exercises(student, cards, boxes, rng=None):
+    """{word_id: {"mode", "prompt", "options", "answer"}} for the practice queue."""
+    rng = rng or random.Random()
+    pool = list(practice_words(student).values_list("term", "translation")[:500])
+    terms = [term for term, _ in pool]
+    translations = [translation for _, translation in pool]
+    exercises = {}
+    for word in cards:
+        box = boxes.get(word.id) or 1
+        if box >= 3:
+            exercises[word.id] = {
+                "mode": "sentence",
+                "prompt": word.term,
+                "options": [],
+                "answer": "",
+            }
+            continue
+        if box == 2:
+            options = _options(word.term, terms, rng)
+            task = {"mode": "reverse", "prompt": word.translation, "answer": word.term}
+        else:
+            options = _options(word.translation, translations, rng)
+            task = {"mode": "choice", "prompt": word.term, "answer": word.translation}
+        if options is None:
+            task = {"mode": "flashcard", "prompt": word.term, "answer": word.translation}
+            options = []
+        exercises[word.id] = {**task, "options": options}
+    return exercises
 
 
 @transaction.atomic

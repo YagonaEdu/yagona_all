@@ -349,9 +349,11 @@ class PracticeView(PracticeAccessMixin, APIView):
         student = self.student(request)
         list_id = request.query_params.get("list") or None
         due_count, cards, boxes = services.practice_queue(student, list_id)
+        exercises = services.practice_exercises(student, cards, boxes)
         return Response(
             PracticeQueueSerializer(
-                {"due_count": due_count, "cards": cards}, context={"boxes": boxes}
+                {"due_count": due_count, "cards": cards},
+                context={"boxes": boxes, "exercises": exercises},
             ).data
         )
 

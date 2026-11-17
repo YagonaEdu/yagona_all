@@ -25,8 +25,19 @@ from homework.models import HomeworkSubmission
 from students.models import Student
 from students.services import linked_student
 from tenants.models import Membership
+from vocab import services as vocab_services
 
-from . import attachments, digest, generator, notebook, parent_report, risk, service, tutor
+from . import (
+    attachments,
+    digest,
+    generator,
+    notebook,
+    parent_report,
+    risk,
+    service,
+    tutor,
+    vocab_check,
+)
 from .models import NotebookCheck, TutorChat
 from .parsing import clean_str
 from .serializers import (
@@ -885,6 +896,51 @@ class TutorView(AIView):
         chat.save()
         return Response(
             {**body, "lab": lab_results, "demo": result.demo, "chat": chat_summary(chat)}
+        )
+
+
+class VocabSentenceSerializer(serializers.Serializer):
+    word_id = serializers.UUIDField()
+    sentence = serializers.CharField(
+        max_length=vocab_check.MAX_SENTENCE_CHARS, trim_whitespace=True
+    )
+    language = serializers.ChoiceField(choices=NotebookCheck.Language.choices, required=False)
+
+
+class VocabSentenceView(AIView):
+    """Vocabulary practice «make a sentence»: AI checks it, the word's progress is saved."""
+
+    allowed_roles = [Role.STUDENT]
+
+    def get_throttles(self):
+        return [AIThrottle()]
+
+    @extend_schema(request=VocabSentenceSerializer, responses=OpenApiTypes.OBJECT)
+    def post(self, request):
+        payload = VocabSentenceSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        student = linked_student(request)
+        if student is None:
+            raise ValidationError({"detail": "Profil topilmadi."})
+        word = get_object_or_404(
+            vocab_services.practice_words(student), id=payload.validated_data["word_id"]
+        )
+        sentence = payload.validated_data["sentence"]
+        language = payload.validated_data.get("language") or _default_language(request)
+        language = language if language in notebook.LANGUAGES else "uz"
+        fallback = vocab_check.demo_check(word, sentence, language)
+        prompt, system = vocab_check.build_prompt(word, sentence, language)
+        result = service.run(request, "vocab_sentence", prompt, system, demo=lambda: fallback)
+        verdict = vocab_check.normalize(result.data, fallback)
+        progress = vocab_services.review_word(student=student, word=word, known=verdict["correct"])
+        return Response(
+            {
+                **verdict,
+                "word": str(word.id),
+                "box": progress.box,
+                "next_review_at": progress.next_review_at,
+                "demo": result.demo,
+            }
         )
 
 

@@ -10,6 +10,7 @@ router.register("ai/tutor/chats", views.TutorChatViewSet, basename="ai-tutor-cha
 urlpatterns = router.urls + [
     path("ai/status", views.AIStatusView.as_view(), name="ai-status"),
     path("ai/tutor", views.TutorView.as_view(), name="ai-tutor"),
+    path("ai/vocab-sentence", views.VocabSentenceView.as_view(), name="ai-vocab-sentence"),
     path("ai/churn-risk", views.ChurnRiskView.as_view(), name="ai-churn-risk"),
     path(
         "ai/parent-reports/preview",

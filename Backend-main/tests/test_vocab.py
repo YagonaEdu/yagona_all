@@ -417,3 +417,108 @@ def test_vocab_lists_are_ordered_for_pagination(vocab, tenant):
         for client in (vocab["teacher_client"], vocab["student_client"]):
             assert client.get("/api/v1/vocab-lists").status_code == 200
             assert client.get("/api/v1/vocab-exams").status_code == 200
+
+
+# --- practice exercises: multiple choice and «make a sentence» ---------------------
+
+
+@pytest.mark.django_db
+def test_practice_cards_get_exercises_by_box(vocab, tenant):
+    words = list(vocab["list"].words.order_by("order"))
+    VocabProgress.objects.create(tenant=tenant, student=vocab["student"], word=words[1], box=2)
+    VocabProgress.objects.create(tenant=tenant, student=vocab["student"], word=words[2], box=3)
+    VocabProgress.objects.filter(student=vocab["student"]).update(
+        next_review_at=timezone.now() - timedelta(days=1)
+    )
+    cards = vocab["student_client"].get("/api/v1/vocab-practice").data["cards"]
+    by_id = {card["id"]: card["exercise"] for card in cards}
+
+    choice = by_id[str(words[0].id)]
+    assert choice["mode"] == "choice" and choice["prompt"] == words[0].term
+    assert choice["answer"] == words[0].translation and len(choice["options"]) == 4
+    assert choice["answer"] in choice["options"] and len(set(choice["options"])) == 4
+
+    reverse = by_id[str(words[1].id)]
+    assert reverse["mode"] == "reverse" and reverse["prompt"] == words[1].translation
+    assert reverse["answer"] == words[1].term and reverse["answer"] in reverse["options"]
+
+    sentence = by_id[str(words[2].id)]
+    assert sentence == {"mode": "sentence", "prompt": words[2].term, "options": [], "answer": ""}
+
+
+def test_too_few_words_fall_back_to_flashcards():
+    import random
+
+    from vocab.services import _options
+
+    rng = random.Random(1)
+    assert _options("quyosh", ["oy", "yulduz"], rng) is None  # only 2 others: no 4 options
+    options = _options("quyosh", ["oy", "yulduz", "osmon", "Quyosh"], rng)
+    assert sorted(options) == ["osmon", "oy", "quyosh", "yulduz"]  # duplicate of the answer dropped
+
+
+@pytest.mark.django_db
+def test_sentence_check_without_ai_records_progress(vocab, tenant):
+    word = vocab["list"].words.order_by("order").first()
+    client = vocab["student_client"]
+    good = client.post(
+        "/api/v1/ai/vocab-sentence",
+        {"word_id": str(word.id), "sentence": f"I like my {word.term} very much", "language": "en"},
+        format="json",
+    )
+    assert good.status_code == 200, good.data
+    assert good.data["correct"] is True and good.data["demo"] is True
+    assert good.data["box"] == 2
+
+    bad = client.post(
+        "/api/v1/ai/vocab-sentence",
+        {"word_id": str(word.id), "sentence": "Hello there friend", "language": "en"},
+        format="json",
+    )
+    assert bad.data["correct"] is False and bad.data["box"] == 1
+    assert word.term in bad.data["feedback"]
+
+
+@pytest.mark.django_db
+def test_sentence_check_uses_ai_verdict_and_hides_foreign_words(
+    vocab, tenant, monkeypatch, settings
+):
+    import httpx
+
+    from ai import providers
+
+    settings.AI_API_KEY = "test-key"
+    settings.AI_CACHE_SECONDS = 0
+    sent = []
+
+    def handler(request):
+        sent.append(json.loads(request.content))
+        verdict = {
+            "correct": True,
+            "feedback": "Good use of the word.",
+            "corrected": "I read a good book.",
+            "example": "This book is new.",
+        }
+        return httpx.Response(
+            200, json={"candidates": [{"content": {"parts": [{"text": json.dumps(verdict)}]}}]}
+        )
+
+    monkeypatch.setattr(providers, "TRANSPORT", httpx.MockTransport(handler))
+    word = vocab["list"].words.order_by("order").first()
+    response = vocab["student_client"].post(
+        "/api/v1/ai/vocab-sentence",
+        {"word_id": str(word.id), "sentence": "I reads a good book", "language": "en"},
+        format="json",
+    )
+    assert response.status_code == 200, response.data
+    assert response.data["corrected"] == "I read a good book." and response.data["demo"] is False
+    assert "I reads a good book" in json.dumps(sent[0], ensure_ascii=False)
+
+    hidden = VocabList.objects.create(tenant=tenant, title="Hidden", is_published=False)
+    foreign = VocabWord.objects.create(tenant=tenant, list=hidden, term="x", translation="y")
+    response = vocab["student_client"].post(
+        "/api/v1/ai/vocab-sentence",
+        {"word_id": str(foreign.id), "sentence": "x x x"},
+        format="json",
+    )
+    assert response.status_code == 404
