@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { BrandPattern } from "../components/BrandPattern";
+import { ChoiceTask, SentenceTask } from "../components/VocabTasks";
 import { EmptyState, PrimaryButton, ProgressBar, Screen, Skeleton } from "../components/ui";
 import { useVocab } from "../data/useVocab";
 import { useLanguage } from "../i18n/LanguageContext";
@@ -30,6 +31,14 @@ export default function VocabScreen({ navigation, route }) {
   const cards = queue || [];
   const card = cards[index];
   const finished = queue !== null && index >= cards.length && cards.length > 0;
+  // The task for this card: multiple choice, reverse choice, a sentence or the flashcard.
+  const mode = card?.exercise?.mode || "flashcard";
+
+  function next(isKnown) {
+    if (isKnown) setKnown((value) => value + 1);
+    setFlipped(false);
+    setIndex((value) => value + 1);
+  }
 
   function answer(isKnown) {
     if (!card) return;
@@ -59,6 +68,22 @@ export default function VocabScreen({ navigation, route }) {
           </View>
           <ProgressBar value={index / cards.length} color={colors.teal} height={6} />
 
+          {mode === "choice" || mode === "reverse" ? (
+            <ChoiceTask
+              card={card}
+              exercise={card.exercise}
+              onAnswer={(isKnown) => {
+                vocab.review(card.id, isKnown);
+                card.answeredKnown = isKnown;
+              }}
+              onNext={() => next(card.answeredKnown)}
+            />
+          ) : null}
+          {mode === "sentence" ? (
+            <SentenceTask card={card} check={vocab.checkSentence} onDone={next} />
+          ) : null}
+          {mode === "flashcard" ? (
+          <>
           <Pressable
             onPress={() => setFlipped((value) => !value)}
             accessibilityRole="button"
@@ -105,6 +130,8 @@ export default function VocabScreen({ navigation, route }) {
               <Text style={[styles.actionText, { color: colors.onPrimary }]}>{t("dz_know")}</Text>
             </Pressable>
           </View>
+          </>
+          ) : null}
         </>
       ) : null}
 

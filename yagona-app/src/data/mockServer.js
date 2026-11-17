@@ -166,6 +166,19 @@ export function mockRequest(path, { method = "GET", tenantId, body } = {}) {
     if (route === "/auth/token") return demoTokens();
     // Offline demo of Yagona AI: answers follow the question, marked «demo».
     if (route === "/ai/tutor") return demoTutorReply(body);
+    if (route === "/ai/vocab-sentence") {
+      const word = VOCAB_CARDS.find((item) => item.id === body?.word_id);
+      const sentence = String(body?.sentence || "");
+      const stem = String(word?.term || "").toLowerCase().slice(0, 4);
+      const correct = sentence.split(/\s+/).length >= 3 && Boolean(stem) && sentence.toLowerCase().includes(stem);
+      return {
+        correct,
+        feedback: correct ? "Zo‘r! So‘z gapda to‘g‘ri ishlatilgan." : `Gapda «${word?.term || ""}» so‘zini ishlating (kamida 3 ta so‘z).`,
+        corrected: sentence,
+        example: word?.example || "",
+        demo: true,
+      };
+    }
     return { ok: true };
   }
   if (route === "/ai/tutor") {
@@ -185,7 +198,7 @@ export function mockRequest(path, { method = "GET", tenantId, body } = {}) {
   if (route === "/vocab-practice") {
     const listId = new URLSearchParams(path.split("?")[1] || "").get("list");
     const cards = listId ? VOCAB_CARDS.filter((card) => card.list === listId) : VOCAB_CARDS;
-    return { due_count: cards.length, cards };
+    return { due_count: cards.length, cards: cards.map((card, index) => demoExercise(card, index, VOCAB_CARDS)) };
   }
 
   const attendance = route.match(/^\/lessons\/([^/]+)\/attendance$/);
@@ -235,6 +248,24 @@ const TUTOR_DEMO = [
     link: "homework",
   },
 ];
+
+// Demo vocabulary tasks: choice, reverse choice and «make a sentence» in turn.
+function demoExercise(card, index, all) {
+  const others = all.filter((item) => item.id !== card.id);
+  const pick = (field) => {
+    const options = [card[field], ...others.slice(index % 3, (index % 3) + 3).map((item) => item[field])];
+    return options.length >= 4 ? options.sort(() => 0.5 - Math.random()) : null;
+  };
+  const mode = ["choice", "reverse", "sentence"][index % 3];
+  if (mode === "sentence") return { ...card, exercise: { mode, prompt: card.term, options: [], answer: "" } };
+  const field = mode === "choice" ? "translation" : "term";
+  const options = pick(field);
+  if (!options) return card;
+  return {
+    ...card,
+    exercise: { mode, prompt: mode === "choice" ? card.term : card.translation, options, answer: card[field] },
+  };
+}
 
 // Saved chats of the offline demo (lost when the app restarts).
 const MOCK_CHATS = [];

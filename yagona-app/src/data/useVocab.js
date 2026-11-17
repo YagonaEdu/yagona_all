@@ -39,5 +39,12 @@ export function useVocab(listId) {
     }
   }, []);
 
-  return { ...state, reload: load, review };
+  // «Make a sentence»: Yagona AI checks it; the server also saves the word's progress.
+  const checkSentence = useCallback(
+    (wordId, sentence, language) =>
+      api.post("/ai/vocab-sentence", { word_id: wordId, sentence, language }, { timeout: 45000 }),
+    [],
+  );
+
+  return { ...state, reload: load, review, checkSentence };
 }
