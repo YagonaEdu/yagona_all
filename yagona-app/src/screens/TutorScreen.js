@@ -250,8 +250,6 @@ export default function TutorScreen({ navigation }) {
     }
   }
 
-  // Follow-up questions only after an answer; the start screen stays clean.
-  const chips = messages.length ? suggestions : [];
   const target = LINK_TARGETS[link];
 
   return (
@@ -338,16 +336,6 @@ export default function TutorScreen({ navigation }) {
             </Pressable>
           ) : null}
 
-          {!busy && chips.length ? (
-            <View style={styles.chips}>
-              {chips.map((chip) => (
-                <Pressable key={chip} onPress={() => ask(chip)} accessibilityRole="button" style={styles.chip}>
-                  <Ionicons name="sparkles-outline" size={14} color={colors.blue} />
-                  <Text style={styles.chipText}>{chip}</Text>
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
         </ScrollView>
 
         <View style={styles.inputDock}>

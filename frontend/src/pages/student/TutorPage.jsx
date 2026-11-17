@@ -616,23 +616,11 @@ export default function TutorPage() {
                 </div>
               </div>
             ) : null}
-            {!busy && (target || suggestions.length) ? (
+            {!busy && target ? (
               <div className="tu-follow">
-                {target ? (
-                  <Link to={target} className="tu-go">
-                    {tr("Перейти в раздел")} →
-                  </Link>
-                ) : null}
-                {suggestions.map((chip) => (
-                  <button
-                    key={chip}
-                    type="button"
-                    className="tu-chip"
-                    onClick={() => ask(chip)}
-                  >
-                    {chip}
-                  </button>
-                ))}
+                <Link to={target} className="tu-go">
+                  {tr("Перейти в раздел")} →
+                </Link>
               </div>
             ) : null}
             <div ref={endRef} />
