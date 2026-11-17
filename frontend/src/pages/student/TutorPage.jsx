@@ -595,21 +595,6 @@ export default function TutorPage() {
               <IconSpark size={34} />
             </span>
             <h2>{intro?.greeting || tr("Чем помочь сегодня?")}</h2>
-            <div className="tu-cards">
-              {(intro?.suggestions || []).map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  className="tu-card"
-                  onClick={() => ask(item)}
-                >
-                  <span className="tu-card-icon" aria-hidden="true">
-                    <IconSpark size={16} />
-                  </span>
-                  <span className="tu-card-text">{item}</span>
-                </button>
-              ))}
-            </div>
           </section>
         ) : (
           <section className="tu-thread" aria-live="polite">

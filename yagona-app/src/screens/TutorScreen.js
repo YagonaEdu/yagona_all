@@ -250,7 +250,8 @@ export default function TutorScreen({ navigation }) {
     }
   }
 
-  const chips = messages.length ? suggestions : intro?.suggestions || [];
+  // Follow-up questions only after an answer; the start screen stays clean.
+  const chips = messages.length ? suggestions : [];
   const target = LINK_TARGETS[link];
 
   return (
@@ -300,39 +301,6 @@ export default function TutorScreen({ navigation }) {
           {intro ? (
             <Bubble role="assistant" text={intro.greeting} styles={styles} colors={colors} />
           ) : null}
-          {/* Saved chats right on the start screen, so they are easy to find again. */}
-          {!messages.length && !busy && chats.length ? (
-            <View style={styles.recent}>
-              <View style={styles.recentHead}>
-                <Text style={styles.recentTitle}>{t("tutorRecent")}</Text>
-                {chats.length > 3 ? (
-                  <Pressable onPress={() => setListOpen(true)} accessibilityRole="button">
-                    <Text style={styles.recentAll}>{t("tutorAllChats", { count: chats.length })}</Text>
-                  </Pressable>
-                ) : null}
-              </View>
-              {chats.slice(0, 3).map((chat) => (
-                <Pressable
-                  key={chat.id}
-                  onPress={() => openChat(chat.id)}
-                  accessibilityRole="button"
-                  style={({ pressed }) => [styles.recentRow, pressed && styles.recentRowOn]}
-                >
-                  <Ionicons name="chatbubble-ellipses-outline" size={18} color={colors.blue} />
-                  <View style={styles.flex}>
-                    <Text style={styles.chatTitle} numberOfLines={1}>
-                      {chat.title || t("tutorNew")}
-                    </Text>
-                    <Text style={styles.chatMeta} numberOfLines={1}>
-                      {chatDate(chat.updated_at, language)} · {latexToText(chat.preview || "").replace(/\*\*/g, "")}
-                    </Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
-
           {messages.map((item, index) => (
             <Bubble key={`${index}-${item.role}`} role={item.role} text={item.text} lab={item.lab} attachment={item.attachment} styles={styles} colors={colors} />
           ))}
@@ -370,25 +338,7 @@ export default function TutorScreen({ navigation }) {
             </Pressable>
           ) : null}
 
-          {!busy && chips.length && !messages.length ? (
-            // Start screen: ready questions as cards, the icon in its own badge, centred.
-            <View style={styles.starters}>
-              {chips.map((chip) => (
-                <Pressable
-                  key={chip}
-                  onPress={() => ask(chip)}
-                  accessibilityRole="button"
-                  style={({ pressed }) => [styles.starter, pressed && styles.starterOn]}
-                >
-                  <View style={styles.starterIcon}>
-                    <Ionicons name="sparkles" size={16} color={colors.blue} />
-                  </View>
-                  <Text style={styles.starterText}>{chip}</Text>
-                  <Ionicons name="arrow-forward" size={16} color={colors.textMuted} />
-                </Pressable>
-              ))}
-            </View>
-          ) : !busy && chips.length ? (
+          {!busy && chips.length ? (
             <View style={styles.chips}>
               {chips.map((chip) => (
                 <Pressable key={chip} onPress={() => ask(chip)} accessibilityRole="button" style={styles.chip}>
