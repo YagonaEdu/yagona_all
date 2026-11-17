@@ -1263,3 +1263,40 @@
     min-height: 56px;
   }
 }
+
+/* ---------- UI/UX polish ---------- */
+
+/* Touch targets ≥ 44px; the input grows with the text (TutorPage sets its height). */
+.tu-send {
+  width: 44px;
+  height: 44px;
+}
+
+.tu-input textarea {
+  overflow-y: auto;
+  line-height: 1.5;
+}
+
+.tu-input:focus-within {
+  border-color: var(--y-blue-400);
+  box-shadow: 0 0 0 4px rgba(45, 107, 234, 0.12), var(--y-shadow-lg);
+}
+
+/* Laptops 901–1180px: a narrower chat list leaves the conversation room to breathe. */
+@media (min-width: 901px) and (max-width: 1180px) {
+  .tu-side {
+    width: 232px;
+    flex-basis: 232px;
+  }
+
+  .tu-shell {
+    gap: 12px;
+  }
+}
+
+/* Large screens: slightly larger reading text. */
+@media (min-width: 1440px) {
+  .tu-ai-text {
+    font-size: 16px;
+  }
+}

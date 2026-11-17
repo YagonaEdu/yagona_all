@@ -390,6 +390,14 @@ export default function TutorPage() {
       endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, busy, error]);
 
+  // The input grows with the text (up to ~7 lines), then scrolls; it shrinks back after sending.
+  useEffect(() => {
+    const field = inputRef.current;
+    if (!field) return;
+    field.style.height = "auto";
+    field.style.height = `${Math.min(field.scrollHeight, 180)}px`;
+  }, [draft]);
+
   const ask = useCallback(
     async (text, base = messages, attached = null) => {
       const upload = attached?.file || null;

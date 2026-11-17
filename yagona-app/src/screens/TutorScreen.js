@@ -254,33 +254,46 @@ export default function TutorScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <View style={[styles.hero, column]}>
-        <View style={styles.heroCard}>
-          <Mascot size={58} mood={busy ? "cheer" : "happy"} />
+      {/* Compact chat header (≈56px): avatar, title, one-line subtitle, two 40px actions. */}
+      <View style={styles.header}>
+        <View style={[styles.headerRow, column]}>
+          <View style={styles.headerAvatar}>
+            <Ionicons name="sparkles" size={18} color="#fff" />
+          </View>
           <View style={styles.flex}>
             <View style={styles.titleRow}>
-              <Text style={styles.heroTitle}>{t("tutorTitle")}</Text>
+              <Text style={styles.headerTitle} numberOfLines={1}>
+                {t("tutorTitle")}
+              </Text>
               {demo ? (
                 <View style={styles.demo}>
                   <Text style={styles.demoText}>{t("tutorDemo")}</Text>
                 </View>
               ) : null}
             </View>
-            <Text style={styles.heroSub}>{t("tutorSubtitle")}</Text>
+            <Text style={styles.headerSub} numberOfLines={1}>
+              {busy ? t("tutorTyping") : t("tutorSubtitle")}
+            </Text>
           </View>
           <Pressable
             onPress={() => setListOpen(true)}
             accessibilityRole="button"
             accessibilityLabel={t("tutorChats")}
-            style={styles.newBtn}
+            hitSlop={4}
+            style={({ pressed }) => [styles.headerBtn, pressed && styles.headerBtnOn]}
           >
-            <Ionicons name="chatbubbles-outline" size={18} color="#fff" />
+            <Ionicons name="chatbubbles-outline" size={20} color={colors.textPrimary} />
           </Pressable>
-          {messages.length ? (
-            <Pressable onPress={reset} accessibilityRole="button" accessibilityLabel={t("tutorNew")} style={styles.newBtn}>
-              <Ionicons name="add" size={20} color="#fff" />
-            </Pressable>
-          ) : null}
+          <Pressable
+            onPress={reset}
+            disabled={!messages.length}
+            accessibilityRole="button"
+            accessibilityLabel={t("tutorNew")}
+            hitSlop={4}
+            style={({ pressed }) => [styles.headerBtn, pressed && styles.headerBtnOn, !messages.length && styles.headerBtnOff]}
+          >
+            <Ionicons name="create-outline" size={20} color={colors.textPrimary} />
+          </Pressable>
         </View>
       </View>
 
@@ -292,12 +305,17 @@ export default function TutorScreen({ navigation }) {
         <ScrollView
           ref={scrollRef}
           style={styles.flex}
-          contentContainerStyle={[styles.chat, column]}
+          contentContainerStyle={[styles.chat, !messages.length && styles.chatEmpty, column]}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
           showsVerticalScrollIndicator={false}
         >
-          {intro ? (
-            <Bubble role="assistant" text={intro.greeting} styles={styles} colors={colors} />
+          {/* Empty chat: a centred welcome, like the website; an opened chat starts with its messages. */}
+          {!messages.length && !busy ? (
+            <View style={styles.welcome}>
+              <Mascot size={72} mood="happy" />
+              <Text style={styles.welcomeText}>{intro?.greeting || t("tutorSubtitle")}</Text>
+            </View>
           ) : null}
           {messages.map((item, index) => (
             <Bubble key={`${index}-${item.role}`} role={item.role} text={item.text} lab={item.lab} attachment={item.attachment} styles={styles} colors={colors} />
@@ -708,7 +726,38 @@ const makeStyles = (c) => ({
   chatDel: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
   chatDelOn: { paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radius.m, backgroundColor: c.softRed },
   chatDelText: { ...type.caption, color: c.red, fontWeight: "800" },
-  chat: { paddingTop: space[2], paddingBottom: space[4], gap: space[3] },
+  header: {
+    borderBottomWidth: 1,
+    borderBottomColor: c.border,
+    backgroundColor: c.background,
+  },
+  headerRow: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 56, paddingVertical: 8 },
+  headerAvatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: c.violet,
+    backgroundImage: gradients.hero,
+  },
+  headerTitle: { ...type.body, fontSize: 17, lineHeight: 22, color: c.textPrimary, fontFamily: "Inter_700Bold" },
+  headerSub: { ...type.caption, color: c.textSecondary, marginTop: 1 },
+  headerBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  headerBtnOn: { backgroundColor: c.surface },
+  headerBtnOff: { opacity: 0.35 },
+  chat: { paddingTop: space[4], paddingBottom: space[4], gap: space[4] },
+  chatEmpty: { flexGrow: 1, justifyContent: "center" },
+  welcome: { alignItems: "center", gap: space[4], paddingHorizontal: space[4], paddingVertical: space[6] },
+  welcomeText: {
+    ...type.body,
+    maxWidth: 420,
+    fontSize: 18,
+    lineHeight: 26,
+    textAlign: "center",
+    color: c.textPrimary,
+    fontFamily: "Inter_600SemiBold",
+  },
   row: { flexDirection: "row", alignItems: "flex-end", gap: space[2] },
   rowLeft: { justifyContent: "flex-start", paddingRight: space[8] },
   rowRight: { justifyContent: "flex-end", paddingLeft: space[10] },
