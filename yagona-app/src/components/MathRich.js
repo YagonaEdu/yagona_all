@@ -67,13 +67,14 @@ export function latexToText(tex) {
 /** Splits a line into text / bold / math pieces. */
 function pieces(line) {
   const parts = [];
-  const re = /(\$\$[^$]+\$\$|\$[^$]+\$|\*\*[^*]+\*\*)/g;
+  const re = /(\$\$[^$]+\$\$|\$[^$]+\$|\*\*[^*]+\*\*|`[^`]+`)/g;
   let last = 0;
   let match;
   while ((match = re.exec(line))) {
     if (match.index > last) parts.push({ kind: "text", value: line.slice(last, match.index) });
     const token = match[0];
     if (token.startsWith("**")) parts.push({ kind: "bold", value: token.slice(2, -2) });
+    else if (token.startsWith("`")) parts.push({ kind: "code", value: token.slice(1, -1) });
     else parts.push({ kind: "math", value: latexToText(token.replace(/^\$\$?|\$\$?$/g, "")) });
     last = match.index + token.length;
   }
@@ -88,6 +89,10 @@ function Line({ line, styles }) {
         part.kind === "bold" ? (
           <Text key={index} style={styles.bold}>
             {part.value}
+          </Text>
+        ) : part.kind === "code" ? (
+          <Text key={index} style={styles.codeInline}>
+            {` ${part.value} `}
           </Text>
         ) : part.kind === "math" ? (
           <Text key={index} style={styles.math}>
@@ -134,6 +139,24 @@ export default function MathRich({ text, styles }) {
         return (
           <View key={b} style={styles.block}>
             {lines.map((line, i) => {
+              // "### Title" headings, "---" rules and "> " quotes, like a modern AI chat.
+              const heading = line.match(/^\s*(#{1,4})\s+(.+?)\s*#*\s*$/);
+              if (heading) {
+                return (
+                  <Text key={i} style={[styles.text, styles.heading, i === 0 && b === 0 && styles.headingFirst]}>
+                    {heading[2].replace(/\*\*/g, "")}
+                  </Text>
+                );
+              }
+              if (/^\s*(-{3,}|\*{3,})\s*$/.test(line)) return <View key={i} style={styles.rule} />;
+              const quote = line.match(/^\s*>\s?(.*)$/);
+              if (quote) {
+                return (
+                  <View key={i} style={styles.quote}>
+                    <Line line={quote[1]} styles={styles} />
+                  </View>
+                );
+              }
               const display = /^\s*\$\$[\s\S]+\$\$\s*$/.test(line);
               if (display) {
                 return (

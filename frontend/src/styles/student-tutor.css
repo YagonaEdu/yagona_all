@@ -1300,3 +1300,122 @@
     font-size: 16px;
   }
 }
+
+/* ============================================================
+   Answer typography like Claude / ChatGPT: calm text, air between paragraphs,
+   clear section headings, roomy lists, soft code and quotes.
+   ============================================================ */
+
+.tu-ai-text {
+  font-size: 16px;
+  line-height: 1.75;
+  letter-spacing: 0.005em;
+  color: var(--y-text);
+}
+
+.tu-ai-text p {
+  margin: 0 0 14px;
+}
+
+.tu-ai-text .mx-h {
+  margin: 22px 0 8px;
+  color: var(--y-navy-900);
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.tu-ai-text h3.mx-h {
+  font-size: 19px;
+}
+
+.tu-ai-text h4.mx-h,
+.tu-ai-text h5.mx-h {
+  font-size: 17px;
+}
+
+.tu-ai-text > .mx-h:first-child {
+  margin-top: 0;
+}
+
+.tu-ai-text ul,
+.tu-ai-text ol {
+  margin: 6px 0 14px;
+  padding-left: 24px;
+}
+
+.tu-ai-text li {
+  margin: 6px 0;
+  padding-left: 4px;
+}
+
+.tu-ai-text li::marker {
+  color: var(--y-blue-600);
+  font-weight: 700;
+}
+
+.tu-ai-text strong {
+  color: var(--y-navy-900);
+  font-weight: 700;
+}
+
+.tu-ai-text :not(pre) > code {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--y-surface-2);
+  border: 1px solid var(--y-border);
+  color: #b4235a;
+  font: 0.88em/1.4 ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+}
+
+.tu-ai-text hr {
+  height: 1px;
+  margin: 20px 0;
+  border: 0;
+  background: var(--y-border);
+}
+
+.tu-ai-text blockquote {
+  margin: 10px 0 14px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--y-blue-400);
+  border-radius: 0 10px 10px 0;
+  background: var(--y-blue-50);
+  color: var(--y-navy-900);
+}
+
+.tu-ai-text .katex-display {
+  margin: 12px 0 16px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  border-radius: 12px;
+  background: var(--y-surface-2);
+}
+
+/* The student's own message: a soft rounded bubble on the right, like ChatGPT. */
+.tu-me {
+  padding: 12px 18px;
+  border-radius: 22px;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* More room between turns of the conversation. */
+.tu-shell .tu-thread {
+  gap: 28px;
+}
+
+@media (max-width: 767px) {
+  .tu-ai-text {
+    font-size: 15.5px;
+    line-height: 1.7;
+  }
+
+  .tu-ai-text h3.mx-h {
+    font-size: 18px;
+  }
+
+  .tu-shell .tu-thread {
+    gap: 22px;
+  }
+}

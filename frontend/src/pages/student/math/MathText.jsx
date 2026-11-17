@@ -84,6 +84,28 @@ function blockHtml(block) {
     list = null;
   };
   for (const line of block.split("\n")) {
+    // "### Title" headings, "---" rules and "> " quotes (AI answers), like a modern AI chat.
+    const heading = line.match(/^\s*(#{1,4})\s+(.+?)\s*#*\s*$/);
+    if (heading) {
+      flushPara();
+      flushList();
+      const level = Math.min(heading[1].length + 2, 5);
+      html.push(`<h${level} class="mx-h">${inline(heading[2])}</h${level}>`);
+      continue;
+    }
+    if (/^\s*(-{3,}|\*{3,})\s*$/.test(line)) {
+      flushPara();
+      flushList();
+      html.push("<hr>");
+      continue;
+    }
+    const quote = line.match(/^\s*>\s?(.*)$/);
+    if (quote) {
+      flushPara();
+      flushList();
+      html.push(`<blockquote>${inline(quote[1])}</blockquote>`);
+      continue;
+    }
     const tag = BULLET.test(line) ? "ul" : NUMBERED.test(line) ? "ol" : null;
     if (tag) {
       flushPara();

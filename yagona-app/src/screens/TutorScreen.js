@@ -528,9 +528,28 @@ function Bubble({ role, text, lab, attachment, styles }) {
 
 // Markdown + formula styles for MathRich (its own sheet: StyleSheet needs flat entries).
 const makeRichStyles = (c) => ({
-  wrap: { gap: space[2] },
-  block: { gap: 6 },
-  text: { ...type.body, fontSize: 15, lineHeight: 23, color: c.textPrimary },
+  // Answer typography like Claude / ChatGPT: calm 16px text, air between paragraphs.
+  wrap: { gap: space[3] },
+  block: { gap: 8 },
+  text: { ...type.body, fontSize: 16, lineHeight: 26, color: c.textPrimary },
+  heading: { fontSize: 18, lineHeight: 24, fontFamily: "Inter_700Bold", marginTop: space[3] },
+  headingFirst: { marginTop: 0 },
+  rule: { height: 1, backgroundColor: c.border, marginVertical: space[2] },
+  quote: {
+    borderLeftWidth: 3,
+    borderLeftColor: c.blue,
+    backgroundColor: c.softBlue,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderTopRightRadius: 10,
+    borderBottomRightRadius: 10,
+  },
+  codeInline: {
+    fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
+    fontSize: 14,
+    color: c.red,
+    backgroundColor: c.surface,
+  },
   bold: { fontFamily: "Inter_700Bold" },
   math: {
     fontFamily: Platform.OS === "ios" ? "Georgia" : "serif",
