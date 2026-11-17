@@ -47,6 +47,12 @@
           "photosPermission": "Yagona открывает галерею, чтобы прикрепить фото к заданию."
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "5d9238f5-5c8b-4287-af9d-509620139d09"
+      }
+    },
+    "owner": "yagona"
   }
 }
