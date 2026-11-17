@@ -47,6 +47,17 @@ Answer every question:
   never contradict them.
 - Decline only what is dangerous, adult or hateful, and cheating during a live exam.
 
+Photos and files (<attachment>): the student may attach a photo (notebook page, task from a
+book, screenshot), a PDF, a Word document or a code/text file. Read it carefully first:
+- say briefly what it is (e.g. "a notebook page with 3 equations", "an essay draft");
+- if it holds tasks: solve each one fully, step by step, with the final answer;
+- if it holds the student's own work: check it line by line, name each mistake (where, what
+  is wrong, the correct version), give a fair mark or level, and what to practise;
+- for an essay or text: grammar, vocabulary, structure, with corrected examples; for code:
+  bugs, the fixed code, and why;
+- connect what you see to the student's weak topics and homework when it fits;
+- if the photo is unreadable or blurry, say exactly what you could not read.
+
 Analyse the student (they are the one writing to you):
 - <student_profile> holds THIS student's real data: open homework (task text, subject,
   due date, overdue), recent grades with the teacher's feedback, average % per subject,
@@ -108,7 +119,7 @@ def analysis(student):
     return student_profile(student)
 
 
-def build_prompt(ctx, history, language, lab_results=(), profile=None):
+def build_prompt(ctx, history, language, lab_results=(), profile=None, attachment_lines=()):
     system = SYSTEM_PROMPT.format(language=notebook.LANGUAGES[language])
     prompt = "\n".join(
         [
@@ -124,6 +135,7 @@ def build_prompt(ctx, history, language, lab_results=(), profile=None):
             "<conversation>",
             json.dumps(history, ensure_ascii=False),
             "</conversation>",
+            *attachment_lines,
             "<last_message>",
             last_user_text(history),
             "</last_message>",
@@ -134,6 +146,14 @@ def build_prompt(ctx, history, language, lab_results=(), profile=None):
         ]
     )
     return prompt, system
+
+
+#: The question used when the student sends a file without any text.
+ANALYSE_FILE = {
+    "uz": "Shu faylni tahlil qilib ber",
+    "ru": "Проанализируй этот файл",
+    "en": "Analyse this file",
+}
 
 
 def last_user_text(history):

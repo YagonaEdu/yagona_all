@@ -334,7 +334,6 @@ def test_student_weak_topics_can_be_limited_to_a_group(school, tenant):
     assert school["teacher"].get(f"{url}?group={english.id}").data["topics"] == []
 
 
-
 @pytest.mark.django_db
 @override_settings(AI_API_KEY="test-key", AI_FALLBACK_MODEL="")
 def test_generator_says_try_again_for_topics_without_a_real_template(school, monkeypatch):

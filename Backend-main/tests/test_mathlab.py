@@ -849,9 +849,7 @@ def test_progress_counts_in_topic_and_categories(enabled):
 def test_group_progress_roles(enabled, owner, teacher_membership, tenant, other_tenant, library):
     group = enabled["group"]
     make_student(tenant, group, "998901000002", name="Бобур")
-    enabled["client"].post(
-        f"{API}/exercises/{library['practice'][0].id}/check", {"answer": "2,5"}
-    )
+    enabled["client"].post(f"{API}/exercises/{library['practice'][0].id}/check", {"answer": "2,5"})
     enabled["client"].post(f"{API}/lessons/plain/complete")
     owner_client = client_for(owner, tenant)
 
@@ -886,9 +884,7 @@ def test_group_progress_roles(enabled, owner, teacher_membership, tenant, other_
 
 # --- seed ------------------------------------------------------------------------
 
-SEED_COMMAND = (
-    Path(checking.__file__).parent / "management" / "commands" / "seed_math_library.py"
-)
+SEED_COMMAND = Path(checking.__file__).parent / "management" / "commands" / "seed_math_library.py"
 
 
 def _library_counts():

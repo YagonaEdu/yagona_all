@@ -1,3 +1,4 @@
+import json
 from decimal import Decimal
 
 from django.conf import settings
@@ -25,7 +26,7 @@ from students.models import Student
 from students.services import linked_student
 from tenants.models import Membership
 
-from . import digest, generator, notebook, parent_report, risk, service, tutor
+from . import attachments, digest, generator, notebook, parent_report, risk, service, tutor
 from .models import NotebookCheck, TutorChat
 from .parsing import clean_str
 from .serializers import (
@@ -813,9 +814,30 @@ class TutorView(AIView):
         ctx = tutor.context(self._student(request))
         return Response({**tutor.start(ctx, self._language(request)), **service.status()})
 
+    def _payload(self, request):
+        """JSON body, or multipart with a file: messages (JSON) or text, chat, language."""
+        upload = request.FILES.get("file")
+        if upload is None:
+            return request.data, None
+        attachment = attachments.read_attachment(upload)
+        data = request.data
+        try:
+            messages = json.loads(data.get("messages") or "[]")
+        except ValueError:
+            raise ValidationError({"messages": "JSON bo‘lishi kerak."}) from None
+        if not messages:
+            text = str(data.get("text") or "").strip()
+            language = self._language(request, data.get("language"))
+            messages = [{"role": "user", "text": text or tutor.ANALYSE_FILE[language]}]
+        payload = {"messages": messages, "chat": data.get("chat") or None}
+        if data.get("language"):
+            payload["language"] = data.get("language")
+        return payload, attachment
+
     @extend_schema(request=TutorSerializer, responses=OpenApiTypes.OBJECT)
     def post(self, request):
-        payload = TutorSerializer(data=request.data)
+        data, attachment = self._payload(request)
+        payload = TutorSerializer(data=data)
         payload.is_valid(raise_exception=True)
         incoming = tutor.clean_history(payload.validated_data["messages"])
         if not incoming or incoming[-1]["role"] != "user":
@@ -835,13 +857,16 @@ class TutorView(AIView):
         ctx = tutor.context(student)
         lab_results = tutor.lab(history)
         profile = tutor.analysis(student)
-        prompt, system = tutor.build_prompt(ctx, history, language, lab_results, profile)
+        images, extra = attachments.for_model(attachment)
+        prompt, system = tutor.build_prompt(ctx, history, language, lab_results, profile, extra)
         result = service.run(
             request,
             "tutor",
             prompt,
             system,
+            images,
             demo=lambda: tutor.demo_answer(ctx, language),
+            timeout=60 if attachment else None,
         )
         body = tutor.normalize(result.data, tutor.demo_answer(ctx, language))
         if chat is None:
@@ -850,7 +875,11 @@ class TutorView(AIView):
             chat.title = clean_str(incoming[-1]["text"], 60)
         chat.messages = [
             *chat.messages,
-            {"role": "user", "text": incoming[-1]["text"]},
+            {
+                "role": "user",
+                "text": incoming[-1]["text"],
+                **({"attachment": attachments.summary(attachment)} if attachment else {}),
+            },
             {"role": "assistant", "text": body["reply"], "lab": lab_results},
         ][-MAX_CHAT_MESSAGES:]
         chat.save()
