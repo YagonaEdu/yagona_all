@@ -15,6 +15,13 @@
       dvKicker: "Живое демо", dvTitle: "Одна минута с Yagona AI", dvLive: "живое демо",
       dvSub: "Владелец центра, учитель, ученик и родители — каждый задаёт свой вопрос. Посмотрите, как отвечает Yagona AI.",
       dvNote: "Демо-сценарий — настоящие экраны в приложении.",
+      scKicker: "Настоящие экраны", scTitle: "Красиво, понятно и на вашем языке",
+      scSub: "Это не картинки — это настоящие страницы Yagona. Каждая роль получает свой кабинет.",
+      scOwner: "Руководитель", scPhone: "На телефоне",
+      scOwnerCap: "Кабинет руководителя: доход, долги, еженедельный AI-дайджест и риск ухода — на одном экране.",
+      scTeacherCap: "Кабинет учителя: быстрые действия, уроки на сегодня и работы на проверке.",
+      scStudentCap: "Репетитор Yagona AI: сохранённые чаты, формулы и пошаговые решения.",
+      scPhoneCap: "На телефоне: тренировка слов и Yagona AI — всегда рядом с учеником.",
       heroEyebrow: "Платформа для учебных центров",
       heroTitle: "Учебный центр в одном приложении — с Yagona AI",
       heroLead: "Расписание, посещаемость, оплаты и домашние задания в одном месте. Yagona AI проверяет тетради по фото, заранее показывает учеников, которые могут уйти, и пишет отчёты родителям.",
@@ -82,6 +89,13 @@
       dvKicker: "Live demo", dvTitle: "One minute with Yagona AI", dvLive: "live demo",
       dvSub: "A centre owner, a teacher, a student and a parent each ask their own question. See how Yagona AI answers.",
       dvNote: "Demo script — the real screens are in the app.",
+      scKicker: "Real screens", scTitle: "Beautiful, clear and in your language",
+      scSub: "These are not mock-ups — they are real Yagona pages. Every role gets its own workspace.",
+      scOwner: "Manager", scPhone: "On the phone",
+      scOwnerCap: "Manager workspace: revenue, debts, the weekly AI digest and churn risk — on one screen.",
+      scTeacherCap: "Teacher workspace: quick actions, today's lessons and work waiting for a grade.",
+      scStudentCap: "Yagona AI tutor: saved chats, formulas and step-by-step solutions.",
+      scPhoneCap: "On the phone: word practice and Yagona AI — always with the student.",
       heroEyebrow: "A platform for learning centres",
       heroTitle: "Your learning centre in one app — with Yagona AI",
       heroLead: "Schedule, attendance, payments and homework in one place. Yagona AI checks notebooks from a photo, spots students who may leave and writes reports for parents.",
@@ -189,27 +203,29 @@
   var browser = (navigator.language || "uz").slice(0, 2).toLowerCase();
   setLang(saved || (browser === "ru" || browser === "en" ? browser : "uz"));
 
-  /* ---------- role tabs (arrow keys move between them) ---------- */
-  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
-  function selectTab(tab) {
-    tabs.forEach(function (item) {
-      var on = item === tab;
-      item.setAttribute("aria-selected", String(on));
-      item.tabIndex = on ? 0 : -1;
-      document.getElementById(item.getAttribute("aria-controls")).hidden = !on;
-    });
-  }
-  tabs.forEach(function (tab, index) {
-    tab.addEventListener("click", function () {
-      selectTab(tab);
-    });
-    tab.addEventListener("keydown", function (event) {
-      var step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-      if (!step) return;
-      event.preventDefault();
-      var next = tabs[(index + step + tabs.length) % tabs.length];
-      selectTab(next);
-      next.focus();
+  /* ---------- tabs: each tablist on its own (arrow keys move between tabs) ---------- */
+  Array.prototype.forEach.call(document.querySelectorAll('[role="tablist"]'), function (list) {
+    var tabs = Array.prototype.slice.call(list.querySelectorAll('[role="tab"]'));
+    function selectTab(tab) {
+      tabs.forEach(function (item) {
+        var on = item === tab;
+        item.setAttribute("aria-selected", String(on));
+        item.tabIndex = on ? 0 : -1;
+        document.getElementById(item.getAttribute("aria-controls")).hidden = !on;
+      });
+    }
+    tabs.forEach(function (tab, index) {
+      tab.addEventListener("click", function () {
+        selectTab(tab);
+      });
+      tab.addEventListener("keydown", function (event) {
+        var step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+        if (!step) return;
+        event.preventDefault();
+        var next = tabs[(index + step + tabs.length) % tabs.length];
+        selectTab(next);
+        next.focus();
+      });
     });
   });
 

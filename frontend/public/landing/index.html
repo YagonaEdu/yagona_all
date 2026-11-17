@@ -180,6 +180,52 @@
       </div>
     </section>
 
+    <!-- ============ Real screens: screenshots of the product ============ -->
+    <section class="screens" id="screens">
+      <div class="wrap">
+        <div class="section-head center reveal">
+          <p class="kicker" data-i18n="scKicker">Haqiqiy ekranlar</p>
+          <h2 data-i18n="scTitle">Chiroyli, tushunarli va o‘zbek tilida</h2>
+          <p class="sub" data-i18n="scSub">Bu rasm emas — Yagona’ning haqiqiy sahifalari. Har bir rol o‘z kabinetini oladi.</p>
+        </div>
+
+        <div class="sc-tabs reveal" role="tablist" aria-label="Screens">
+          <button role="tab" aria-selected="true" aria-controls="sc-owner" id="sct-owner" data-i18n="scOwner">Rahbar</button>
+          <button role="tab" aria-selected="false" aria-controls="sc-teacher" id="sct-teacher" tabindex="-1" data-i18n="rTeacher">O‘qituvchi</button>
+          <button role="tab" aria-selected="false" aria-controls="sc-student" id="sct-student" tabindex="-1" data-i18n="rStudent">O‘quvchi</button>
+          <button role="tab" aria-selected="false" aria-controls="sc-phone" id="sct-phone" tabindex="-1" data-i18n="scPhone">Telefonda</button>
+        </div>
+
+        <div class="sc-stage reveal">
+          <figure class="sc-panel" role="tabpanel" id="sc-owner" aria-labelledby="sct-owner">
+            <div class="browser"><div class="browser-bar"><i></i><i></i><i></i><span>yagona.app</span></div>
+              <img src="assets/screens/owner-home.png" alt="Yagona — rahbar kabineti: tushum, qarzlar, AI-dayjest va ketish xavfi" width="1440" height="900" loading="lazy" decoding="async" />
+            </div>
+            <figcaption data-i18n="scOwnerCap">Rahbar kabineti: tushum, qarzlar, haftalik AI-dayjest va ketish xavfi — bitta ekranda.</figcaption>
+          </figure>
+          <figure class="sc-panel" role="tabpanel" id="sc-teacher" aria-labelledby="sct-teacher" hidden>
+            <div class="browser"><div class="browser-bar"><i></i><i></i><i></i><span>yagona.app</span></div>
+              <img src="assets/screens/teacher-home.png" alt="Yagona — o‘qituvchi kabineti: tezkor amallar, bugungi darslar, tekshiruv" width="1440" height="900" loading="lazy" decoding="async" />
+            </div>
+            <figcaption data-i18n="scTeacherCap">O‘qituvchi kabineti: tezkor amallar, bugungi darslar va tekshirishni kutayotgan ishlar.</figcaption>
+          </figure>
+          <figure class="sc-panel" role="tabpanel" id="sc-student" aria-labelledby="sct-student" hidden>
+            <div class="browser"><div class="browser-bar"><i></i><i></i><i></i><span>yagona.app</span></div>
+              <img src="assets/screens/student-tutor.png" alt="Yagona AI — o‘quvchi uchun repetitor: formulalar bilan bosqichma-bosqich yechim" width="1440" height="900" loading="lazy" decoding="async" />
+            </div>
+            <figcaption data-i18n="scStudentCap">Yagona AI repetitor: saqlanadigan suhbatlar, formulalar va bosqichma-bosqich yechim.</figcaption>
+          </figure>
+          <figure class="sc-panel sc-phones" role="tabpanel" id="sc-phone" aria-labelledby="sct-phone" hidden>
+            <div class="sc-phone-row">
+              <div class="device"><img src="assets/screens/phone-vocab.png" alt="Telefonda so‘z mashqi: tarjimani tanlang" width="390" height="844" loading="lazy" decoding="async" /></div>
+              <div class="device device-2"><img src="assets/screens/phone-tutor.png" alt="Telefonda Yagona AI: kvadrat tenglama yechimi" width="390" height="844" loading="lazy" decoding="async" /></div>
+            </div>
+            <figcaption data-i18n="scPhoneCap">Telefonda: so‘z mashqlari va Yagona AI — o‘quvchi har doim yonida.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
     <!-- ============ How it works (tabs) ============ -->
     <section class="how" id="how">
       <div class="wrap">

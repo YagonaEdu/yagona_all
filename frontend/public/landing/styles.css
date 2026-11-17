@@ -2344,3 +2344,236 @@ kbd {
     animation: none;
   }
 }
+
+/* ============================================================
+   Real screens gallery
+   ============================================================ */
+
+.screens {
+  padding: 104px 0 96px;
+  background: linear-gradient(180deg, #fff 0%, var(--bg-soft) 100%);
+}
+
+.sc-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto 32px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(20, 39, 94, 0.05);
+  overflow-x: auto;
+}
+
+.sc-tabs button {
+  flex: none;
+  min-height: 42px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--muted);
+  font: 700 14px var(--font);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.sc-tabs button[aria-selected="true"] {
+  background: var(--navy);
+  color: #fff;
+}
+
+.sc-stage {
+  position: relative;
+}
+
+.sc-stage::before {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 10%;
+  bottom: 0;
+  border-radius: 40px;
+  background: radial-gradient(closest-side, rgba(45, 107, 234, 0.18), transparent);
+  filter: blur(30px);
+  pointer-events: none;
+}
+
+.sc-panel {
+  position: relative;
+  margin: 0;
+  animation: pm-in 0.45s ease both;
+}
+
+.sc-panel[hidden] {
+  display: none;
+}
+
+.browser {
+  overflow: hidden;
+  max-width: 1040px;
+  margin: 0 auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 50px 100px -40px rgba(20, 39, 94, 0.45), 0 1px 2px rgba(20, 39, 94, 0.06);
+}
+
+.browser-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line);
+  background: #fafbfd;
+}
+
+.browser-bar i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #dfe4ee;
+}
+
+.browser-bar i:nth-child(1) { background: #f3b5b1; }
+.browser-bar i:nth-child(2) { background: #f5d7a1; }
+.browser-bar i:nth-child(3) { background: #b8e2c9; }
+
+.browser-bar span {
+  margin: 0 auto;
+  padding: 3px 40px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.browser img,
+.device img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.sc-panel figcaption {
+  max-width: 640px;
+  margin: 24px auto 0;
+  color: var(--muted);
+  font-size: 15px;
+  text-align: center;
+}
+
+.sc-phone-row {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 36px;
+}
+
+.device {
+  overflow: hidden;
+  width: 290px;
+  padding: 10px;
+  border-radius: 44px;
+  background: #0f1b43;
+  box-shadow: 0 50px 90px -40px rgba(20, 39, 94, 0.55), inset 0 0 0 2px #2a3a6d;
+}
+
+.device img {
+  border-radius: 34px;
+}
+
+.device-2 {
+  margin-top: 56px;
+}
+
+/* ============================================================
+   Buttons: a little richer, still calm
+   ============================================================ */
+
+.btn-primary {
+  background: linear-gradient(180deg, #1c3378 0%, var(--navy) 100%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 10px 22px -12px rgba(20, 39, 94, 0.6);
+  transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+}
+
+.btn-primary:hover {
+  background: linear-gradient(180deg, #213b88 0%, var(--navy-2) 100%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 14px 28px -12px rgba(20, 39, 94, 0.7);
+  transform: translateY(-1px);
+}
+
+.btn-primary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-left: 2px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.15s;
+}
+
+.btn-primary:hover::after {
+  transform: translateX(2px) rotate(45deg);
+}
+
+.btn-light {
+  box-shadow: 0 1px 2px rgba(20, 39, 94, 0.06);
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+
+.btn-light:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px -12px rgba(20, 39, 94, 0.35);
+}
+
+.btn:active {
+  transform: translateY(0);
+}
+
+/* CTA box: the button on the white form stays the navy one */
+.cta-form .btn-primary {
+  width: 100%;
+}
+
+@media (max-width: 640px) {
+  .screens {
+    padding: 72px 0;
+  }
+
+  .sc-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+
+  .browser-bar span {
+    padding: 2px 16px;
+  }
+
+  .sc-phone-row {
+    gap: 14px;
+  }
+
+  .device {
+    width: 46%;
+    padding: 6px;
+    border-radius: 28px;
+  }
+
+  .device img {
+    border-radius: 22px;
+  }
+
+  .device-2 {
+    margin-top: 32px;
+  }
+}
