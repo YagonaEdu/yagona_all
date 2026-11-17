@@ -11,7 +11,10 @@
     ru: {
       skip: "Перейти к содержимому",
       navHow: "Как это работает", navAi: "Yagona AI", navApp: "Приложение", navFaq: "Вопросы",
-      login: "Войти", ctaDemo: "Запросить демо", ctaHow: "Посмотреть, как это работает",
+      login: "Войти", ctaDemo: "Запросить демо", ctaHow: "Посмотреть, как это работает", ctaWatch: "Смотреть демо",
+      dvKicker: "Живое демо", dvTitle: "Одна минута с Yagona AI", dvLive: "живое демо",
+      dvSub: "Владелец центра, учитель, ученик и родители — каждый задаёт свой вопрос. Посмотрите, как отвечает Yagona AI.",
+      dvNote: "Демо-сценарий — настоящие экраны в приложении.",
       heroEyebrow: "Платформа для учебных центров",
       heroTitle: "Учебный центр в одном приложении — с Yagona AI",
       heroLead: "Расписание, посещаемость, оплаты и домашние задания в одном месте. Yagona AI проверяет тетради по фото, заранее показывает учеников, которые могут уйти, и пишет отчёты родителям.",
@@ -75,7 +78,10 @@
     en: {
       skip: "Skip to content",
       navHow: "How it works", navAi: "Yagona AI", navApp: "App", navFaq: "FAQ",
-      login: "Sign in", ctaDemo: "Request a demo", ctaHow: "See how it works",
+      login: "Sign in", ctaDemo: "Request a demo", ctaHow: "See how it works", ctaWatch: "Watch the demo",
+      dvKicker: "Live demo", dvTitle: "One minute with Yagona AI", dvLive: "live demo",
+      dvSub: "A centre owner, a teacher, a student and a parent each ask their own question. See how Yagona AI answers.",
+      dvNote: "Demo script — the real screens are in the app.",
       heroEyebrow: "A platform for learning centres",
       heroTitle: "Your learning centre in one app — with Yagona AI",
       heroLead: "Schedule, attendance, payments and homework in one place. Yagona AI checks notebooks from a photo, spots students who may leave and writes reports for parents.",
@@ -160,6 +166,7 @@
     Array.prototype.forEach.call(document.querySelectorAll(".lang button"), function (btn) {
       btn.setAttribute("aria-pressed", String(btn.getAttribute("data-lang") === lang));
     });
+    document.dispatchEvent(new CustomEvent("yagona:lang", { detail: lang }));
     try {
       localStorage.setItem("yagona-landing-lang", lang);
     } catch (e) {

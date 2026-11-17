@@ -57,7 +57,7 @@
           <p class="lead" data-i18n="heroLead">Dars jadvali, davomat, to‘lovlar va uy vazifalari bitta joyda. Yagona AI daftarni suratdan tekshiradi, ketishi mumkin bo‘lgan o‘quvchini oldindan ko‘rsatadi va ota-onalarga hisobot yozadi.</p>
           <div class="hero-cta">
             <a class="btn btn-primary btn-lg" href="#demo" data-i18n="ctaDemo">Demo so‘rash</a>
-            <a class="btn btn-light btn-lg" href="#how" data-i18n="ctaHow">Qanday ishlashini ko‘rish</a>
+            <a class="btn btn-light btn-lg btn-play" href="#demo-video"><span class="play-dot" aria-hidden="true"></span><span data-i18n="ctaWatch">Demoni ko‘rish</span></a>
           </div>
           <ul class="hero-points">
             <li data-i18n="heroP1">Ega, o‘qituvchi, o‘quvchi va ota-ona uchun</li>
@@ -130,6 +130,53 @@
         <div class="role reveal"><span class="role-ic ic-blue"><svg viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM8 7h6M8 11h6"/></svg></span><div><b data-i18n="rTeacher">O‘qituvchi</b><small data-i18n="rTeacherT">Davomat, vazifalar va tekshiruv — tez</small></div></div>
         <div class="role reveal"><span class="role-ic ic-teal"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5zM7 10.5V15c0 1.7 2.2 3 5 3s5-1.3 5-3v-4.5"/></svg></span><div><b data-i18n="rStudent">O‘quvchi</b><small data-i18n="rStudentT">Vazifalar, so‘zlar va shaxsiy repetitor</small></div></div>
         <div class="role reveal"><span class="role-ic ic-amber"><svg viewBox="0 0 24 24"><path d="M16 11a4 4 0 1 0-8 0M4 21a8 8 0 0 1 16 0M12 7a3 3 0 1 0 0-6"/></svg></span><div><b data-i18n="rParent">Ota-ona</b><small data-i18n="rParentT">Farzandi haqida haftalik hisobot</small></div></div>
+      </div>
+    </section>
+
+    <!-- ============ Live demo: a scripted chat that plays like a video ============ -->
+    <section class="demo" id="demo-video">
+      <div class="wrap">
+        <div class="section-head center reveal">
+          <p class="kicker" data-i18n="dvKicker">Jonli demo</p>
+          <h2 data-i18n="dvTitle">Yagona AI bilan bir daqiqa</h2>
+          <p class="sub" data-i18n="dvSub">Markaz egasi, o‘qituvchi, o‘quvchi va ota-ona — har biri o‘z savolini beradi. Yagona AI qanday javob berishini ko‘ring.</p>
+        </div>
+
+        <div class="player reveal" id="player">
+          <div class="player-scenes" aria-label="Demo">
+            <button type="button" class="scene-btn" data-scene="0"><span class="scene-fill"></span><b data-i18n="rOwner">Markaz egasi</b></button>
+            <button type="button" class="scene-btn" data-scene="1"><span class="scene-fill"></span><b data-i18n="rTeacher">O‘qituvchi</b></button>
+            <button type="button" class="scene-btn" data-scene="2"><span class="scene-fill"></span><b data-i18n="rStudent">O‘quvchi</b></button>
+            <button type="button" class="scene-btn" data-scene="3"><span class="scene-fill"></span><b data-i18n="rParent">Ota-ona</b></button>
+          </div>
+
+          <div class="player-window">
+            <div class="player-head">
+              <span class="ai-badge">✦</span>
+              <span class="player-title"><b>Yagona AI</b><small id="playerWho"></small></span>
+              <span class="live"><i></i><span data-i18n="dvLive">jonli demo</span></span>
+            </div>
+            <div class="player-chat" id="playerChat" aria-live="polite"></div>
+            <div class="player-input">
+              <span class="pi-clip" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg>
+              </span>
+              <span class="pi-text" id="playerTyping"></span>
+              <span class="pi-send" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span>
+            </div>
+          </div>
+
+          <div class="player-controls">
+            <button type="button" class="pc-btn" id="playerToggle" aria-label="Pause">
+              <svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>
+              <svg class="i-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>
+            </button>
+            <button type="button" class="pc-btn" id="playerRestart" aria-label="Restart">
+              <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></svg>
+            </button>
+            <span class="pc-note" data-i18n="dvNote">Demo ssenariy — haqiqiy ekranlar ilovada.</span>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -383,6 +430,7 @@
     </div>
   </footer>
 
+  <script src="demo.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
