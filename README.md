@@ -9,7 +9,7 @@ National AI Hackathon · трек «Образование».
 | `Backend-main/` | API, мультитенантность, AI (`ai/`) | Django 5.2 + DRF, Celery, PostgreSQL/SQLite |
 | `frontend/` | веб: владелец, ресепшн, учитель, ученик | React 19 + Vite |
 | `yagona-app/` | мобильное приложение ученика | Expo |
-| `frontend/public/landing/` | рекламный лендинг (UZ / RU / EN, без сборки) | HTML + CSS + JS |
+| `landing/` | рекламный лендинг (UZ / RU / EN, без сборки) | HTML + CSS + JS |
 
 Подробно: [`Backend-main/README.md`](Backend-main/README.md) (раздел «Yagona AI»), [`frontend/README.md`](frontend/README.md).
 
@@ -37,6 +37,7 @@ National AI Hackathon · трек «Образование».
 | API + админка + Swagger | `Backend-main/` | http://127.0.0.1:8000/api/docs/ |
 | Веб (владелец, учитель, ученик) | `frontend/` | http://localhost:5175 |
 | Приложение ученика | `yagona-app/` | Expo Go (QR-код) или http://localhost:8081 |
+| Рекламный лендинг | `landing/` | открыть `landing/index.html` или любой статический сервер |
 
 ```powershell
 # 1. Бэкенд (первый терминал)
@@ -69,6 +70,8 @@ npx expo start --web            # или в браузере: http://localhost:8
 Телефон сам находит бэкенд по адресу компьютера в сети (`<IP компьютера>:8000`), поэтому бэкенд запускается на `0.0.0.0:8000`. Другой адрес — `EXPO_PUBLIC_API_URL` в `yagona-app/.env` (см. `.env.example`). Кнопка «Kirmasdan demoni ko‘rish» в приложении работает вообще без бэкенда.
 
 Без `AI_API_KEY` всё работает в **демо-режиме**: подготовленные ответы с бейджем «Demo», без интернета. С ключом и `AI_FALLBACK_TO_DEMO=true` при исчерпании бесплатной квоты AI отвечает шаблоном, а не ошибкой.
+
+Лендинг (`landing/`) — отдельный статический сайт без сборки и без бэкенда: просто откройте `landing/index.html` в браузере или выложите папку на любой хостинг (например, `yagona.app`). Для проверки локально: `npx serve landing` → http://localhost:3000.
 
 Файлы `.env` с ключами в git не попадают (`.gitignore`), в репозитории только `.env.example`.
 
