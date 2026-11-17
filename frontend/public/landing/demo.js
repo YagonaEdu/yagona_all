@@ -163,6 +163,15 @@
     return node;
   }
 
+  function badge() {
+    var b = el("span", "ai-badge");
+    var img = el("img");
+    img.src = "assets/yagona-mark.png";
+    img.alt = "";
+    b.appendChild(img);
+    return b;
+  }
+
   function scrollDown() {
     chat.scrollTop = chat.scrollHeight;
   }
@@ -220,7 +229,7 @@
 
   function aiShell() {
     var row = el("div", "pm pm-ai");
-    row.appendChild(el("span", "ai-badge", "✦"));
+    row.appendChild(badge());
     var body = el("div", "pm-body");
     row.appendChild(body);
     return { row: row, body: body };
@@ -284,7 +293,7 @@
     setProgress(index, 0.3);
 
     var think = el("div", "pm pm-typing");
-    think.appendChild(el("span", "ai-badge", "✦"));
+    think.appendChild(badge());
     var dots = el("span", "dots");
     dots.appendChild(el("i"));
     dots.appendChild(el("i"));
