@@ -149,7 +149,7 @@ export default function TeacherAssignmentsPage() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selected, setSelected] = useState(null);
   const [submissions, setSubmissions] = useState([]);
-  const [createOpen, setCreateOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(() => searchParams.get("new") === "1");
   const [editAssignment, setEditAssignment] = useState(null);
   const [duplicateSeed, setDuplicateSeed] = useState(null);
   const [grading, setGrading] = useState(null);

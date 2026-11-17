@@ -13,6 +13,43 @@ import { LoadError } from "@/pages/student/parts";
 import { loadHomeworkOverview } from "./homeworkApi";
 import { programProgress } from "./groupHelpers";
 
+function QuickIcon({ d }) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {d.map((path) => (
+        <path key={path} d={path} />
+      ))}
+    </svg>
+  );
+}
+
+const QUICK = [
+  { key: "homework", tone: "blue", to: (path) => `${path("assignments")}?new=1`, d: ["M12 5v14", "M5 12h14"] },
+  { key: "attendance", tone: "teal", to: (path) => path("attendance"), d: ["M9 11l3 3 8-8", "M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"] },
+  { key: "aiCheck", tone: "violet", to: (path) => path("ai-check"), d: ["M4 8V6a2 2 0 0 1 2-2h2", "M16 4h2a2 2 0 0 1 2 2v2", "M20 16v2a2 2 0 0 1-2 2h-2", "M8 20H6a2 2 0 0 1-2-2v-2", "M9 12h6", "M12 9v6"] },
+  { key: "review", tone: "amber", to: (path) => `${path("assignments")}?status=review`, d: ["M9 12l2 2 4-4", "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"] },
+];
+
+/** The teacher's main jobs as big buttons, each with a plain one-line hint. */
+function QuickActions({ path, pending }) {
+  return (
+    <section className="tx-quick" aria-label={t("tHome.quickTitle")}>
+      {QUICK.map((item) => (
+        <Link key={item.key} to={item.to(path)} className={`tx-quick-btn is-${item.tone}`}>
+          <span className="tx-quick-icon">
+            <QuickIcon d={item.d} />
+          </span>
+          <span className="tx-quick-copy">
+            <strong>{t(`tHome.quick_${item.key}`)}</strong>
+            <small>{t(`tHome.quick_${item.key}Hint`)}</small>
+          </span>
+          {item.key === "review" && pending ? <span className="tx-quick-badge">{pending > 99 ? "99+" : pending}</span> : null}
+        </Link>
+      ))}
+    </section>
+  );
+}
+
 function IconUsers(props) {
   return (
     <svg className="y-icon" width={props.size || 22} height={props.size || 22} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -332,6 +369,7 @@ export default function TeacherDashboard() {
 
   return (
     <div className="sx-page">
+      <QuickActions path={path} pending={pending} />
       <div className="sx-kpis">
         {data.loading ? (
           [0, 1, 2, 3].map((key) => <KpiSkeleton key={key} />)

@@ -1,6 +1,15 @@
 /* «Главная», «Мои группы», «Расписание» and small shared dialogs of the teacher cabinet. */
 export const tHome = {
   greetNight: { ru: "Доброй ночи", uz: "Xayrli tun", en: "Good night" },
+  quickTitle: { ru: "Быстрые действия", uz: "Tezkor amallar", en: "Quick actions" },
+  quick_homework: { ru: "Новое задание", uz: "Yangi topshiriq", en: "New assignment" },
+  quick_homeworkHint: { ru: "Задать ДЗ группе: текст, срок, файл", uz: "Guruhga uy vazifasi: matn, muddat, fayl", en: "Homework for a group: text, due date, file" },
+  quick_attendance: { ru: "Отметить посещаемость", uz: "Davomatni belgilash", en: "Mark attendance" },
+  quick_attendanceHint: { ru: "Кто пришёл на урок сегодня", uz: "Bugun darsga kim keldi", en: "Who came to today's lesson" },
+  quick_aiCheck: { ru: "Проверить тетрадь с AI", uz: "Daftarni AI bilan tekshirish", en: "Check a notebook with AI" },
+  quick_aiCheckHint: { ru: "Фото работы — ошибки и оценка за 5 секунд", uz: "Ish surati — xatolar va baho 5 soniyada", en: "Photo of the work — mistakes and a mark in 5 s" },
+  quick_review: { ru: "Проверить работы", uz: "Ishlarni tekshirish", en: "Check handed-in work" },
+  quick_reviewHint: { ru: "Сданные ДЗ ждут оценки", uz: "Topshirilgan vazifalar baho kutmoqda", en: "Handed-in homework waiting for a grade" },
   greetMorning: { ru: "Доброе утро", uz: "Xayrli tong", en: "Good morning" },
   greetDay: { ru: "Добрый день", uz: "Xayrli kun", en: "Good afternoon" },
   greetEvening: { ru: "Добрый вечер", uz: "Xayrli kech", en: "Good evening" },

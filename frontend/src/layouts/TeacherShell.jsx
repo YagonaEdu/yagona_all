@@ -136,6 +136,19 @@ export default function TeacherShell({ session, membership, slug, onLogout }) {
     setMoreOpen(false);
   }, [segment, location.pathname, t, lang]);
 
+  // A reload or a new page starts at the top. The browser's own scroll restoration jumped
+  // to the old position before the data loaded and left an empty band above the content.
+  useEffect(() => {
+    if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
+    return () => {
+      if ("scrollRestoration" in window.history) window.history.scrollRestoration = "auto";
+    };
+  }, []);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  }, [location.pathname]);
+
   const refreshReviews = useCallback(() => {
     api
       .get("/teacher/dashboard")
