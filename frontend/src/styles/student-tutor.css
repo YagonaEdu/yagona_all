@@ -1223,3 +1223,43 @@
 .tu-shell .tu-welcome {
   align-content: safe center;
 }
+
+/* ---------- starter cards: icon in its own badge, centred with the text ---------- */
+
+.tu-shell .tu-card {
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 14px;
+}
+
+.tu-card-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--y-blue-50);
+  color: var(--y-blue-600);
+}
+
+.tu-card-icon svg {
+  margin: 0;
+}
+
+.tu-card-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.tu-card:hover .tu-card-icon {
+  background: var(--y-blue-600);
+  color: #fff;
+}
+
+@media (max-width: 560px) {
+  .tu-shell .tu-card {
+    min-height: 56px;
+  }
+}

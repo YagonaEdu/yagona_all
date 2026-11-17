@@ -540,7 +540,6 @@ export default function TutorPage() {
   }
 
   const empty = !messages.length;
-  const ctx = intro?.context;
   const target = LINKS[link];
 
   return (
@@ -596,23 +595,6 @@ export default function TutorPage() {
               <IconSpark size={34} />
             </span>
             <h2>{intro?.greeting || tr("Чем помочь сегодня?")}</h2>
-            {ctx ? (
-              <div className="tu-pills">
-                {ctx.weak_topics?.map((topic) => (
-                  <span key={topic} className="tu-pill is-weak">
-                    {tr("Слабая тема")}: {topic}
-                  </span>
-                ))}
-                {ctx.words_to_review ? (
-                  <span className="tu-pill">
-                    {tr("Слов к повторению: {p0}", { p0: ctx.words_to_review })}
-                  </span>
-                ) : null}
-                <span className="tu-pill is-lab">
-                  <IconFlask /> {tr("Математику проверяет Yagona Lab")}
-                </span>
-              </div>
-            ) : null}
             <div className="tu-cards">
               {(intro?.suggestions || []).map((item) => (
                 <button
@@ -621,14 +603,13 @@ export default function TutorPage() {
                   className="tu-card"
                   onClick={() => ask(item)}
                 >
-                  <IconSpark size={16} />
-                  <span>{item}</span>
+                  <span className="tu-card-icon" aria-hidden="true">
+                    <IconSpark size={16} />
+                  </span>
+                  <span className="tu-card-text">{item}</span>
                 </button>
               ))}
             </div>
-            <p className="tu-note">
-              {tr("Отвечаю на любые вопросы и разбираю твою учёбу 💡")}
-            </p>
           </section>
         ) : (
           <section className="tu-thread" aria-live="polite">

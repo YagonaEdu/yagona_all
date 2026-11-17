@@ -300,22 +300,6 @@ export default function TutorScreen({ navigation }) {
           {intro ? (
             <Bubble role="assistant" text={intro.greeting} styles={styles} colors={colors} />
           ) : null}
-          {!messages.length && intro?.context ? (
-            <View style={styles.context}>
-              {intro.context.weak_topics?.length ? (
-                <Text style={styles.contextText}>
-                  {t("tutorWeak")}: {intro.context.weak_topics.join(", ")}
-                </Text>
-              ) : null}
-              {intro.context.words_to_review ? (
-                <Text style={styles.contextText}>
-                  {t("tutorWords", { count: intro.context.words_to_review })}
-                </Text>
-              ) : null}
-              <Text style={styles.contextHint}>{t("tutorHint")}</Text>
-            </View>
-          ) : null}
-
           {/* Saved chats right on the start screen, so they are easy to find again. */}
           {!messages.length && !busy && chats.length ? (
             <View style={styles.recent}>
@@ -386,7 +370,25 @@ export default function TutorScreen({ navigation }) {
             </Pressable>
           ) : null}
 
-          {!busy && chips.length ? (
+          {!busy && chips.length && !messages.length ? (
+            // Start screen: ready questions as cards, the icon in its own badge, centred.
+            <View style={styles.starters}>
+              {chips.map((chip) => (
+                <Pressable
+                  key={chip}
+                  onPress={() => ask(chip)}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.starter, pressed && styles.starterOn]}
+                >
+                  <View style={styles.starterIcon}>
+                    <Ionicons name="sparkles" size={16} color={colors.blue} />
+                  </View>
+                  <Text style={styles.starterText}>{chip}</Text>
+                  <Ionicons name="arrow-forward" size={16} color={colors.textMuted} />
+                </Pressable>
+              ))}
+            </View>
+          ) : !busy && chips.length ? (
             <View style={styles.chips}>
               {chips.map((chip) => (
                 <Pressable key={chip} onPress={() => ask(chip)} accessibilityRole="button" style={styles.chip}>
@@ -798,6 +800,29 @@ const makeStyles = (c) => ({
   contextText: { ...type.caption, color: c.textPrimary },
   contextHint: { ...type.caption, color: c.teal },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: space[2], marginLeft: 36 },
+  starters: { gap: space[2], marginLeft: 36 },
+  starter: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[3],
+    minHeight: 56,
+    paddingVertical: space[2],
+    paddingHorizontal: space[3],
+    borderRadius: radius.l,
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.surface,
+  },
+  starterOn: { backgroundColor: c.softBlue, borderColor: c.blue },
+  starterIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: c.softBlue,
+  },
+  starterText: { ...type.bodySmall, flex: 1, color: c.textPrimary, fontWeight: "600" },
   chip: {
     flexDirection: "row",
     alignItems: "center",
