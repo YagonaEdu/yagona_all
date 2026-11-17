@@ -29,6 +29,9 @@ export function statusColor(colors, status) {
 export function TeacherHeader({ kicker, title, avatarName, avatarUri, avatarKey, onAvatar, right, stats, children }) {
   const styles = useStyles(makeStyles);
   return (
+    <>
+      {/* Pull-to-refresh / bounce reveals this navy fill, not an empty white gap. */}
+      <View style={styles.heroBounce} pointerEvents="none" />
     <View style={styles.hero}>
       <SafeAreaView edges={["top"]} style={styles.heroInner}>
         <View style={styles.heroTop}>
@@ -69,6 +72,7 @@ export function TeacherHeader({ kicker, title, avatarName, avatarUri, avatarKey,
         ) : null}
       </SafeAreaView>
     </View>
+    </>
   );
 }
 
@@ -256,6 +260,7 @@ const makeStyles = (c) => ({
   weekTextOn: { color: "#FFFFFF" },
   weekDot: { width: 5, height: 5, borderRadius: 3 },
   flex: { flex: 1, minWidth: 0 },
+  heroBounce: { position: "absolute", left: 0, right: 0, top: -1000, height: 1000, backgroundColor: c.navy },
   hero: {
     backgroundColor: c.navy,
     borderBottomLeftRadius: 28,

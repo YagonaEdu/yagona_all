@@ -1,6 +1,6 @@
 // 2.1 «Сегодня»: the lesson now, one big «Начать урок», then what needs attention.
 import { Ionicons } from "@expo/vector-icons";
-import { RefreshControl, ScrollView, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useScrollToTop } from "@react-navigation/native";
 import { useRef } from "react";
 import { Avatar, Card, IconTile, Pill, Skeleton } from "../../components/ui";
@@ -36,7 +36,7 @@ export default function TeacherHomeScreen({ navigation }) {
       style={styles.safe}
       contentContainerStyle={styles.scroll}
       showsVerticalScrollIndicator={false}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.textPrimary} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor="#FFFFFF" colors={[colors.blue]} />}
     >
       <TeacherHeader
         kicker={formatLongDate(now, language)}
@@ -77,6 +77,10 @@ export default function TeacherHomeScreen({ navigation }) {
           <Caption title={t("t_now")} />
           {loading && !view ? <Skeleton height={190} /> : <NowCard lesson={view?.current} now={now} navigation={navigation} />}
 
+          {/* The main jobs of a teacher as big labelled buttons, each with a one-line hint. */}
+          <Caption title={t("t_qaTitle")} />
+          <QuickActions pending={pending} navigation={navigation} />
+
           {view ? <Attention view={view} navigation={navigation} /> : null}
 
           {view && view.today.length > 1 ? (
@@ -100,6 +104,59 @@ export default function TeacherHomeScreen({ navigation }) {
         </Stagger>
       </View>
     </ScrollView>
+  );
+}
+
+const QUICK_ACTIONS = [
+  { key: "homework", icon: "add-circle-outline", tone: "blue", route: "NewHomework" },
+  { key: "review", icon: "checkmark-done-outline", tone: "amber", route: "Review", badge: true },
+  { key: "vocab", icon: "language-outline", tone: "teal", route: "VocabLists" },
+  { key: "schedule", icon: "calendar-outline", tone: "violet", route: "TeacherWeek" },
+];
+
+function QuickActions({ pending, navigation }) {
+  const styles = useStyles(makeStyles);
+  const { colors } = useTheme();
+  const { t } = useLanguage();
+  const tones = {
+    blue: [colors.softBlue, colors.blue],
+    amber: [colors.softAmber, colors.amber],
+    teal: [colors.softTeal, colors.teal],
+    violet: [colors.softViolet || colors.softBlue, colors.violet || colors.blue],
+  };
+  return (
+    <View style={styles.qaGrid}>
+      {QUICK_ACTIONS.map((item) => {
+        const [bg, fg] = tones[item.tone];
+        const count = item.badge ? pending : 0;
+        return (
+          <Pressable
+            key={item.key}
+            onPress={() => navigation.navigate(item.route)}
+            accessibilityRole="button"
+            accessibilityLabel={`${t(`t_qa_${item.key}`)}. ${t(`t_qa_${item.key}Hint`)}`}
+            style={({ pressed }) => [styles.qaBtn, pressed && styles.qaPressed]}
+          >
+            <View style={styles.qaTop}>
+              <View style={[styles.qaIcon, { backgroundColor: bg }]}>
+                <Ionicons name={item.icon} size={22} color={fg} />
+              </View>
+              {count ? (
+                <View style={styles.qaBadge}>
+                  <Text style={styles.qaBadgeText}>{count > 99 ? "99+" : count}</Text>
+                </View>
+              ) : null}
+            </View>
+            <Text style={styles.qaTitle} numberOfLines={1}>
+              {t(`t_qa_${item.key}`)}
+            </Text>
+            <Text style={styles.qaHint} numberOfLines={2}>
+              {t(`t_qa_${item.key}Hint`)}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 
@@ -349,6 +406,25 @@ export function LessonRow({ lesson, onPress, last, withDate }) {
 const makeStyles = (c) => ({
   flex: { flex: 1, minWidth: 0 },
   safe: { flex: 1, backgroundColor: c.background },
+  qaGrid: { flexDirection: "row", flexWrap: "wrap", gap: space[3] },
+  qaBtn: {
+    flexGrow: 1,
+    flexBasis: "45%",
+    minHeight: 128,
+    gap: 6,
+    padding: space[4],
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.surface,
+  },
+  qaPressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
+  qaTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 4 },
+  qaIcon: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  qaBadge: { minWidth: 26, height: 26, borderRadius: 13, paddingHorizontal: 7, alignItems: "center", justifyContent: "center", backgroundColor: c.red },
+  qaBadgeText: { fontSize: 12, fontFamily: "Inter_700Bold", color: "#fff" },
+  qaTitle: { ...type.body, fontFamily: "Inter_700Bold", color: c.textPrimary },
+  qaHint: { ...type.caption, fontSize: 13, lineHeight: 17, color: c.textSecondary },
   scroll: { paddingBottom: space[12] },
   body: { ...COLUMN, paddingHorizontal: space[5], paddingTop: space[4], gap: space[3] },
   centerChip: {

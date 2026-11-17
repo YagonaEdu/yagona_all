@@ -106,7 +106,7 @@ export default function TeacherAnalyticsScreen({ navigation }) {
             await load();
             setRefreshing(false);
           }}
-          tintColor={colors.textPrimary}
+          tintColor="#FFFFFF" colors={[colors.blue]}
         />
       }
     >

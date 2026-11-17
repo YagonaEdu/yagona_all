@@ -51,7 +51,7 @@ export default function TeacherGroupsScreen({ navigation }) {
       ref={scrollRef}
       style={styles.safe}
       contentContainerStyle={styles.scroll}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.textPrimary} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor="#FFFFFF" colors={[colors.blue]} />}
       showsVerticalScrollIndicator={false}
     >
       <TeacherHeader
