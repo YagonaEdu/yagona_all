@@ -1,7 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
+import * as ImagePicker from "expo-image-picker";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -72,6 +74,36 @@ export default function TutorScreen({ navigation }) {
   const [chatId, setChatId] = useState(null);
   const [listOpen, setListOpen] = useState(false);
   const [confirmId, setConfirmId] = useState(null);
+  const [photo, setPhoto] = useState(null); // { uri, name, mimeType } waiting to be sent
+  const [pickerOpen, setPickerOpen] = useState(false);
+
+  async function pickPhoto(fromCamera) {
+    setPickerOpen(false);
+    try {
+      const permission = fromCamera
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        setFailed("tutorNoPhotoPermission");
+        return;
+      }
+      const options = { mediaTypes: ["images"], quality: 0.7 };
+      const result = fromCamera
+        ? await ImagePicker.launchCameraAsync(options)
+        : await ImagePicker.launchImageLibraryAsync(options);
+      if (result.canceled || !result.assets?.length) return;
+      const asset = result.assets[0];
+      const type = asset.mimeType || "image/jpeg";
+      setPhoto({
+        uri: asset.uri,
+        mimeType: type,
+        name: asset.fileName || `photo.${type.includes("png") ? "png" : "jpg"}`,
+      });
+      setFailed(false);
+    } catch {
+      setFailed("tutorPhotoFailed");
+    }
+  }
 
   // Greeting and starter questions: built from the student's data, no AI quota spent.
   useEffect(() => {
@@ -117,10 +149,17 @@ export default function TutorScreen({ navigation }) {
   }, [messages, busy]);
 
   const ask = useCallback(
-    async (text, base = messages) => {
-      const question = String(text || "").trim();
+    async (text, base = messages, attached = null) => {
+      const question = String(text || "").trim() || (attached ? t("tutorAnalyseFile") : "");
       if (!question || busy) return;
-      const next = [...base, { role: "user", text: question }];
+      const next = [
+        ...base,
+        {
+          role: "user",
+          text: question,
+          ...(attached ? { attachment: { name: attached.name, kind: "image", preview: attached.uri }, upload: attached } : {}),
+        },
+      ];
       setMessages(next);
       setDraft("");
       setSuggestions([]);
@@ -128,12 +167,23 @@ export default function TutorScreen({ navigation }) {
       setFailed(false);
       setBusy(true);
       try {
-        const data = await api.post(
-          "/ai/tutor",
+        let body;
+        if (attached) {
+          // The photo goes as multipart; the server reads it once and keeps only its name.
+          body = new FormData();
+          if (Platform.OS === "web") {
+            body.append("file", await (await fetch(attached.uri)).blob(), attached.name);
+          } else {
+            body.append("file", { uri: attached.uri, name: attached.name, type: attached.mimeType });
+          }
+          body.append("text", question);
+          body.append("language", language || "uz");
+          if (chatId) body.append("chat", chatId);
+        } else {
           // The server keeps the chat's history: only the new question is sent.
-          { messages: [{ role: "user", text: question }], chat: chatId, language: language || "uz" },
-          { timeout: 60000 },
-        );
+          body = { messages: [{ role: "user", text: question }], chat: chatId, language: language || "uz" };
+        }
+        const data = await api.post("/ai/tutor", body, { timeout: 90000 });
         const reply = data?.reply || t("tutorError");
         setMessages([...next, { role: "assistant", text: reply, lab: Array.isArray(data?.lab) ? data.lab : [] }]);
         setSuggestions(Array.isArray(data?.suggestions) ? data.suggestions : []);
@@ -155,7 +205,13 @@ export default function TutorScreen({ navigation }) {
   function retry() {
     const last = messages[messages.length - 1];
     if (last?.role !== "user") return;
-    ask(last.text, messages.slice(0, -1));
+    ask(last.text, messages.slice(0, -1), last.upload || null);
+  }
+
+  function send() {
+    if (busy || (!draft.trim() && !photo)) return;
+    ask(draft, messages, photo);
+    setPhoto(null);
   }
 
   function reset() {
@@ -294,7 +350,7 @@ export default function TutorScreen({ navigation }) {
           ) : null}
 
           {messages.map((item, index) => (
-            <Bubble key={`${index}-${item.role}`} role={item.role} text={item.text} lab={item.lab} styles={styles} colors={colors} />
+            <Bubble key={`${index}-${item.role}`} role={item.role} text={item.text} lab={item.lab} attachment={item.attachment} styles={styles} colors={colors} />
           ))}
 
           {busy ? (
@@ -343,38 +399,78 @@ export default function TutorScreen({ navigation }) {
         </ScrollView>
 
         <View style={styles.inputDock}>
+          {photo ? (
+            <View style={[styles.attached, column]}>
+              <Image source={{ uri: photo.uri }} style={styles.attachedThumb} />
+              <Text style={styles.attachedName} numberOfLines={1}>
+                {photo.name}
+              </Text>
+              <Pressable
+                onPress={() => setPhoto(null)}
+                accessibilityRole="button"
+                accessibilityLabel={t("tutorRemovePhoto")}
+                hitSlop={8}
+                style={styles.attachedX}
+              >
+                <Ionicons name="close" size={18} color={colors.textPrimary} />
+              </Pressable>
+            </View>
+          ) : null}
           <View style={[styles.inputBar, column]}>
+            <Pressable
+              onPress={() => setPickerOpen(true)}
+              disabled={busy}
+              accessibilityRole="button"
+              accessibilityLabel={t("tutorAttach")}
+              hitSlop={6}
+              style={[styles.clip, busy && styles.sendOff]}
+            >
+              <Ionicons name="camera-outline" size={22} color={colors.textPrimary} />
+            </Pressable>
             <TextInput
               value={draft}
               onChangeText={setDraft}
-              placeholder={t("tutorPlaceholder")}
+              placeholder={photo ? t("tutorPhotoPlaceholder") : t("tutorPlaceholder")}
               placeholderTextColor={colors.textMuted}
               style={styles.input}
               multiline
               maxLength={1000}
-              onSubmitEditing={() => ask(draft)}
+              onSubmitEditing={send}
               onKeyPress={(event) => {
                 // Web: Enter sends, Shift+Enter makes a new line.
                 if (Platform.OS === "web" && event.nativeEvent.key === "Enter" && !event.nativeEvent.shiftKey) {
                   event.preventDefault?.();
-                  ask(draft);
+                  send();
                 }
               }}
               blurOnSubmit={false}
               accessibilityLabel={t("tutorPlaceholder")}
             />
             <Pressable
-              onPress={() => ask(draft)}
-              disabled={!draft.trim() || busy}
+              onPress={send}
+              disabled={(!draft.trim() && !photo) || busy}
               accessibilityRole="button"
               accessibilityLabel={t("tutorSend")}
-              style={[styles.send, (!draft.trim() || busy) && styles.sendOff]}
+              style={[styles.send, ((!draft.trim() && !photo) || busy) && styles.sendOff]}
             >
               <Ionicons name="arrow-up" size={22} color="#fff" />
             </Pressable>
           </View>
         </View>
       </KeyboardAvoidingView>
+
+      <BottomSheet visible={pickerOpen} onClose={() => setPickerOpen(false)} title={t("tutorAttach")} subtitle={t("tutorAttachHint")}>
+        <View style={styles.pickRow}>
+          <Pressable onPress={() => pickPhoto(true)} accessibilityRole="button" style={styles.pickBtn}>
+            <Ionicons name="camera" size={26} color={colors.blue} />
+            <Text style={styles.pickText}>{t("tutorCamera")}</Text>
+          </Pressable>
+          <Pressable onPress={() => pickPhoto(false)} accessibilityRole="button" style={styles.pickBtn}>
+            <Ionicons name="images" size={26} color={colors.blue} />
+            <Text style={styles.pickText}>{t("tutorGallery")}</Text>
+          </Pressable>
+        </View>
+      </BottomSheet>
 
       <BottomSheet visible={listOpen} onClose={() => setListOpen(false)} title={t("tutorChats")}>
         <Pressable onPress={reset} accessibilityRole="button" style={styles.sheetNew}>
@@ -415,16 +511,29 @@ export default function TutorScreen({ navigation }) {
   );
 }
 
-function Bubble({ role, text, lab, styles }) {
+function Bubble({ role, text, lab, attachment, styles }) {
+  const theme = useTheme();
   const rich = useStyles(makeRichStyles);
   const mine = role === "user";
   if (mine) {
     return (
       <View style={[styles.row, styles.rowRight]}>
-        <View style={[styles.bubble, styles.bubbleMe]}>
-          <Text style={styles.textMe} selectable>
-            {text}
-          </Text>
+        <View style={styles.meCol}>
+          {attachment?.preview ? (
+            <Image source={{ uri: attachment.preview }} style={styles.sentPhoto} accessibilityLabel={attachment.name} />
+          ) : attachment ? (
+            <View style={styles.sentFile}>
+              <Ionicons name="attach" size={16} color={theme.colors.textPrimary} />
+              <Text style={styles.sentFileText} numberOfLines={1}>
+                {attachment.name}
+              </Text>
+            </View>
+          ) : null}
+          <View style={[styles.bubble, styles.bubbleMe]}>
+            <Text style={styles.textMe} selectable>
+              {text}
+            </Text>
+          </View>
         </View>
       </View>
     );
@@ -555,6 +664,57 @@ const makeStyles = (c) => ({
   heroSub: { ...type.bodySmall, color: "rgba(255,255,255,0.8)", marginTop: 2 },
   demo: { backgroundColor: c.amber, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
   demoText: { fontSize: 10, fontFamily: "Inter_700Bold", color: c.navy },
+  clip: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: c.surface,
+    borderWidth: 1,
+    borderColor: c.border,
+  },
+  attached: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[2],
+    marginBottom: space[2],
+    padding: space[2],
+    borderRadius: radius.l,
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.surface,
+  },
+  attachedThumb: { width: 44, height: 44, borderRadius: radius.m },
+  attachedName: { ...type.caption, flex: 1, color: c.textPrimary },
+  attachedX: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: c.background },
+  pickRow: { flexDirection: "row", gap: space[3], paddingBottom: space[2] },
+  pickBtn: {
+    flex: 1,
+    alignItems: "center",
+    gap: space[2],
+    paddingVertical: space[5],
+    borderRadius: radius.l,
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.surface,
+  },
+  pickText: { ...type.body, color: c.textPrimary, fontWeight: "700" },
+  meCol: { alignItems: "flex-end", gap: 6, maxWidth: "100%" },
+  sentPhoto: { width: 200, height: 200, borderRadius: 16, borderWidth: 1, borderColor: c.border },
+  sentFile: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    maxWidth: 240,
+    paddingHorizontal: space[3],
+    paddingVertical: 8,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.surface,
+  },
+  sentFileText: { ...type.caption, color: c.textPrimary, flexShrink: 1 },
   newBtn: {
     width: 38,
     height: 38,

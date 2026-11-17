@@ -252,11 +252,59 @@ function LabCard({ items }) {
   );
 }
 
+const MAX_FILE_BYTES = 8 * 1024 * 1024;
+const FILE_ACCEPT =
+  "image/jpeg,image/png,image/webp,application/pdf,.pdf,.docx,.txt,.md,.csv,.json,.py,.js,.jsx,.ts,.java,.c,.cpp,.cs,.go,.php,.html,.css,.sql";
+
+function IconClip() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9" />
+    </svg>
+  );
+}
+
+function fileKind(file) {
+  return /^image\//.test(file?.type || "") ? "image" : "file";
+}
+
+/** The file a message carries: a thumbnail for a photo sent now, else a name chip. */
+function AttachmentChip({ attachment }) {
+  if (!attachment) return null;
+  if (attachment.preview) {
+    return (
+      <img
+        className="tu-att-img"
+        src={attachment.preview}
+        alt={attachment.name}
+      />
+    );
+  }
+  return (
+    <span className="tu-att-chip">
+      <IconClip /> {attachment.name}
+    </span>
+  );
+}
+
 function Message({ item }) {
   if (item.role === "user") {
     return (
       <div className="tu-msg is-me">
-        <div className="tu-me">{item.text}</div>
+        <div className="tu-me-wrap">
+          <AttachmentChip attachment={item.attachment} />
+          <div className="tu-me">{item.text}</div>
+        </div>
       </div>
     );
   }
@@ -286,8 +334,29 @@ export default function TutorPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [demo, setDemo] = useState(false);
+  const [file, setFile] = useState(null);
+  const [filePreview, setFilePreview] = useState("");
   const endRef = useRef(null);
   const inputRef = useRef(null);
+  const fileRef = useRef(null);
+
+  function pickFile(next) {
+    if (!next) return;
+    if (next.size > MAX_FILE_BYTES) {
+      setError(tr("Файл больше 8 МБ."));
+      return;
+    }
+    setError("");
+    setFile(next);
+    setFilePreview(fileKind(next) === "image" ? URL.createObjectURL(next) : "");
+    inputRef.current?.focus();
+  }
+
+  function clearFile() {
+    setFile(null);
+    setFilePreview("");
+    if (fileRef.current) fileRef.current.value = "";
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -322,10 +391,27 @@ export default function TutorPage() {
   }, [messages, busy, error]);
 
   const ask = useCallback(
-    async (text, base = messages) => {
-      const question = String(text || "").trim();
+    async (text, base = messages, attached = null) => {
+      const upload = attached?.file || null;
+      const question =
+        String(text || "").trim() ||
+        (upload ? tr("Проанализируй этот файл") : "");
       if (!question || busy) return;
-      const next = [...base, { role: "user", text: question }];
+      const attachment = upload
+        ? {
+            name: upload.name,
+            kind: fileKind(upload),
+            preview: attached.preview || "",
+          }
+        : null;
+      const next = [
+        ...base,
+        {
+          role: "user",
+          text: question,
+          ...(attachment ? { attachment, upload } : {}),
+        },
+      ];
       setMessages(next);
       setDraft("");
       setSuggestions([]);
@@ -333,16 +419,23 @@ export default function TutorPage() {
       setError("");
       setBusy(true);
       try {
-        const data = await api.post(
-          "/ai/tutor",
+        let body;
+        if (upload) {
+          // A photo or file goes as multipart; the server reads it once and keeps only its name.
+          body = new FormData();
+          body.append("file", upload);
+          body.append("text", question);
+          body.append("language", lang());
+          if (chatId) body.append("chat", chatId);
+        } else {
           // A saved chat keeps its history on the server: only the new question is sent.
-          {
+          body = {
             messages: [{ role: "user", text: question }],
             chat: chatId,
             language: lang(),
-          },
-          { timeout: 60000 },
-        );
+          };
+        }
+        const data = await api.post("/ai/tutor", body, { timeout: 90000 });
         setMessages([
           ...next,
           {
@@ -375,7 +468,17 @@ export default function TutorPage() {
 
   function retry() {
     const last = messages[messages.length - 1];
-    if (last?.role === "user") ask(last.text, messages.slice(0, -1));
+    if (last?.role !== "user") return;
+    const attached = last.upload
+      ? { file: last.upload, preview: last.attachment?.preview }
+      : null;
+    ask(last.text, messages.slice(0, -1), attached);
+  }
+
+  function send() {
+    if (busy || (!draft.trim() && !file)) return;
+    ask(draft, messages, file ? { file, preview: filePreview } : null);
+    clearFile();
   }
 
   function reset() {
@@ -581,32 +684,83 @@ export default function TutorPage() {
           </div>
         ) : null}
 
+        {file ? (
+          <div className="tu-attached">
+            {filePreview ? (
+              <img src={filePreview} alt="" className="tu-attached-thumb" />
+            ) : (
+              <span className="tu-attached-icon">
+                <IconClip />
+              </span>
+            )}
+            <span className="tu-attached-name">{file.name}</span>
+            <button
+              type="button"
+              className="tu-attached-x"
+              onClick={clearFile}
+              aria-label={tr("Убрать файл")}
+            >
+              ×
+            </button>
+          </div>
+        ) : null}
+
         <form
           className="tu-input"
           onSubmit={(event) => {
             event.preventDefault();
-            ask(draft);
+            send();
           }}
         >
+          <input
+            ref={fileRef}
+            type="file"
+            accept={FILE_ACCEPT}
+            hidden
+            onChange={(event) => pickFile(event.target.files?.[0])}
+          />
+          <button
+            type="button"
+            className="tu-clip"
+            onClick={() => fileRef.current?.click()}
+            disabled={busy}
+            aria-label={tr("Прикрепить фото или файл")}
+            title={tr("Фото, PDF, DOCX или файл с кодом — до 8 МБ")}
+          >
+            <IconClip />
+          </button>
           <textarea
             ref={inputRef}
             rows={1}
             value={draft}
             maxLength={1000}
-            placeholder={tr("Спросите Yagona AI…")}
+            placeholder={
+              file
+                ? tr("Что сделать с файлом? (можно пусто)")
+                : tr("Спросите Yagona AI…")
+            }
             aria-label={tr("Спросите Yagona AI…")}
             onChange={(event) => setDraft(event.target.value)}
+            onPaste={(event) => {
+              const pasted = [...(event.clipboardData?.files || [])].find(
+                (item) => /^image\//.test(item.type),
+              );
+              if (pasted) {
+                event.preventDefault();
+                pickFile(pasted);
+              }
+            }}
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.shiftKey) {
                 event.preventDefault();
-                ask(draft);
+                send();
               }
             }}
           />
           <button
             type="submit"
             className="tu-send"
-            disabled={!draft.trim() || busy}
+            disabled={(!draft.trim() && !file) || busy}
             aria-label={tr("Отправить")}
           >
             <svg

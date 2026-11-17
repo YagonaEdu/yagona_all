@@ -252,12 +252,18 @@ function chatSummary(chat) {
 
 function demoTutorReply(body) {
   const messages = Array.isArray(body?.messages) ? body.messages : [];
-  const question = String(messages[messages.length - 1]?.text || "");
+  // A photo arrives as FormData: the question is its "text" field.
+  const formText =
+    typeof body?.get === "function"
+      ? body.get("text")
+      : body?._parts?.find?.(([key]) => key === "text")?.[1];
+  const question = String(formText || messages[messages.length - 1]?.text || "");
   const found = TUTOR_DEMO.find((item) => item.test.test(question));
   const reply =
     found?.reply ||
     "Yaxshi savol! Keling, uni qadamma-qadam ko‘rib chiqamiz: avval asosiy qoidani eslaymiz, keyin bitta misol yechamiz. Qaysi mavzu sizga qiyinroq tuyulyapti?";
-  let chat = MOCK_CHATS.find((item) => item.id === body?.chat);
+  const chatId = typeof body?.get === "function" ? body.get("chat") : body?._parts?.find?.(([key]) => key === "chat")?.[1] || body?.chat;
+  let chat = MOCK_CHATS.find((item) => item.id === chatId);
   if (!chat) {
     chat = { id: `demo-${Date.now()}`, title: question.slice(0, 60), messages: [] };
     MOCK_CHATS.unshift(chat);
