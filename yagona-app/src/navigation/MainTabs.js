@@ -148,21 +148,19 @@ export const makeTabStyles = (c) => ({
     justifyContent: "center",
   },
   iconPill: { ...StyleSheetFill, borderRadius: 12, backgroundColor: c.softBlue },
-  // Raised gradient circle for AI Ustoz.
+  // Yagona AI: same size and line as the other tabs (no raised circle poking out of the
+  // bar), told apart by the brand gradient.
   special: {
-    width: 54,
-    height: 54,
-    marginTop: -24,
-    borderRadius: 27,
+    width: 44,
+    height: 36,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: c.violet,
     backgroundImage: gradients.hero,
-    borderWidth: 4,
-    borderColor: c.surface,
-    boxShadow: "0px 8px 18px -4px rgba(115,87,217,0.55)",
+    opacity: 0.85,
   },
-  specialOn: { transform: [{ scale: 1.06 }] },
+  specialOn: { opacity: 1, boxShadow: "0px 6px 14px -4px rgba(115,87,217,0.55)" },
   label: { fontSize: 11, lineHeight: 14, fontFamily: "Inter_500Medium" },
   labelOn: { fontFamily: "Inter_700Bold" },
 });
