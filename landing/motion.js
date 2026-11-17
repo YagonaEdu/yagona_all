@@ -1,7 +1,6 @@
-/* Yagona landing: scroll motion and the two calculators.
-   - the product screen straightens out as it scrolls into view;
+/* Yagona landing: scroll behaviour and the two calculators.
    - the roles screen switches with the step being read;
-   - numbers count up once; AI tiles follow the mouse with a soft light;
+   - AI tiles follow the mouse with a soft light;
    - the hours calculator and the pricing slider (prices from yagona.app). */
 (function () {
   "use strict";
@@ -36,33 +35,7 @@
     return TIERS[TIERS.length - 1];
   }
 
-  /* ---------- 1. product screen tilt ---------- */
-  var tilt = document.getElementById("tilt");
-  if (tilt && !reduce) {
-    var ticking = false;
-    var update = function () {
-      ticking = false;
-      var r = tilt.getBoundingClientRect();
-      var vh = window.innerHeight;
-      // 0 when the top enters at the bottom, 1 when the top reaches 20% of the screen
-      var t = Math.min(1, Math.max(0, (vh - r.top) / (vh * 0.8)));
-      tilt.style.setProperty("--rx", (22 * (1 - t)).toFixed(2) + "deg");
-      tilt.style.setProperty("--sc", (0.92 + 0.08 * t).toFixed(3));
-    };
-    window.addEventListener("scroll", function () {
-      if (!ticking) {
-        ticking = true;
-        window.requestAnimationFrame(update);
-      }
-    }, { passive: true });
-    window.addEventListener("resize", update);
-    update();
-  } else if (tilt) {
-    tilt.style.setProperty("--rx", "0deg");
-    tilt.style.setProperty("--sc", "1");
-  }
-
-  /* ---------- 2. roles: the screen follows the step in the middle ---------- */
+  /* ---------- 1. roles: the screen follows the step in the middle ---------- */
   var steps = Array.prototype.slice.call(document.querySelectorAll(".step[data-step]"));
   var screens = Array.prototype.slice.call(document.querySelectorAll(".screen-stack .sc"));
   function showStep(n) {
@@ -78,31 +51,7 @@
     steps.forEach(function (s) { stepIo.observe(s); });
   }
 
-  /* ---------- 3. numbers count up once ---------- */
-  var counts = document.querySelectorAll(".count[data-to]");
-  function countUp(el) {
-    var to = Number(el.getAttribute("data-to")) || 0;
-    if (reduce || to < 2) { el.textContent = String(to); return; }
-    var start = null;
-    var step = function (ts) {
-      if (start === null) start = ts;
-      var k = Math.min(1, (ts - start) / 900);
-      el.textContent = String(Math.round(to * (1 - Math.pow(1 - k, 3))));
-      if (k < 1) window.requestAnimationFrame(step);
-    };
-    el.textContent = "0";
-    window.requestAnimationFrame(step);
-  }
-  if (counts.length && "IntersectionObserver" in window) {
-    var countIo = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting) { countUp(e.target); countIo.unobserve(e.target); }
-      });
-    }, { threshold: 0.6 });
-    Array.prototype.forEach.call(counts, function (el) { countIo.observe(el); });
-  }
-
-  /* ---------- 4. AI tiles: a light that follows the mouse ---------- */
+  /* ---------- 2. AI tiles: a light that follows the mouse ---------- */
   if (!reduce) {
     Array.prototype.forEach.call(document.querySelectorAll(".tile"), function (tile) {
       tile.addEventListener("pointermove", function (e) {
@@ -113,7 +62,7 @@
     });
   }
 
-  /* ---------- 5. hours lost to manual work (method from yagona.app) ---------- */
+  /* ---------- 3. hours lost to manual work (method from yagona.app) ---------- */
   var cS = document.getElementById("cStudents");
   var cT = document.getElementById("cTeachers");
   function calc() {
@@ -141,7 +90,7 @@
     cT.addEventListener("input", calc);
   }
 
-  /* ---------- 6. pricing slider ---------- */
+  /* ---------- 4. pricing slider ---------- */
   var pS = document.getElementById("pStudents");
   var tierEls = Array.prototype.slice.call(document.querySelectorAll("#tiers .tier"));
   function price() {
