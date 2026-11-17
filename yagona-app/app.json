@@ -6,11 +6,6 @@
     "orientation": "portrait",
     "icon": "./assets/yagona-logo.png",
     "userInterfaceStyle": "automatic",
-    "splash": {
-      "image": "./assets/yagona-logo.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#FFFFFF"
-    },
     "ios": {
       "supportsTablet": true
     },
@@ -27,6 +22,15 @@
     "plugins": [
       "expo-font",
       "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/yagona-logo.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#FFFFFF",
+          "imageWidth": 200
+        }
+      ],
       [
         "expo-build-properties",
         {
