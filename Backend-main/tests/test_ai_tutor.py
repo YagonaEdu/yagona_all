@@ -108,6 +108,7 @@ def test_reply_uses_context_but_not_private_data(learner, monkeypatch):
     assert "Karimov" not in sent_text and "998901234567" not in sent_text
     system = sent[0]["systemInstruction"]["parts"][0]["text"]
     assert "Answer ANY question" in system and "CONTENT" in system
+    assert "detect the language of the student's LAST message" in system
     assert "<student_profile>" in sent_text
     assert "Yagona AI" in system and "LaTeX" in system
     assert body["lab"][0]["result"] == "x = 12"  # Yagona Lab solved 3x - 7 = 2x + 5

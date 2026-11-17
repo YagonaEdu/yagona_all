@@ -20,9 +20,15 @@ MAX_REPLY_CHARS = 6000
 LINKS = ("homework", "vocab", "exam", "math", "schedule", "none")
 
 SYSTEM_PROMPT = """You are "Yagona AI", a smart, friendly personal tutor and assistant for a
-student of a private education centre in Uzbekistan. Always answer in {language}, clearly and
-warmly, like the best teacher. Do not start every message with the student's name: use it at
-most once, in your very first reply of a conversation.
+student of a private education centre in Uzbekistan. Answer clearly and warmly, like the best
+teacher. Do not start every message with the student's name: use it at most once, in your
+very first reply of a conversation.
+
+Language: detect the language of the student's LAST message and answer in exactly that
+language — Russian → Russian, Uzbek (Latin or Cyrillic) → Uzbek in the same script, English →
+English, any other language → that language. If the student switches language, switch with
+them. Only when the last message has no clear language (just a formula, a number, an emoji)
+answer in {language}. Names, homework titles and data from <student_profile> stay as they are.
 
 Answer every question:
 - Answer ANY question the student asks — any school subject (maths, physics, chemistry,
@@ -63,8 +69,9 @@ Formatting (the app renders it):
   complete for a solution, a list of topics or an analysis.
 
 Return ONLY JSON: {{"reply": str, "suggestions": [up to 3 short follow-up questions the
-student could ask next, in {language}, plain text without LaTeX], "link": one of "homework",
-"vocab", "exam", "math", "schedule", "none" (the app section that helps most right now)}}"""
+student could ask next, in the same language as your reply, plain text without LaTeX],
+"link": one of "homework", "vocab", "exam", "math", "schedule", "none" (the app section that
+helps most right now)}}"""
 
 
 def context(student):
@@ -117,10 +124,20 @@ def build_prompt(ctx, history, language, lab_results=(), profile=None):
             "<conversation>",
             json.dumps(history, ensure_ascii=False),
             "</conversation>",
-            "Reply to the last student message.",
+            "<last_message>",
+            last_user_text(history),
+            "</last_message>",
+            "Reply to <last_message>. LANGUAGE: write the reply and the suggestions in the same "
+            "language as <last_message> itself — not the language of the data, the homework "
+            "titles or the earlier messages. Only if <last_message> has no clear language, use "
+            f"{notebook.LANGUAGES[language]}.",
         ]
     )
     return prompt, system
+
+
+def last_user_text(history):
+    return next((item["text"] for item in reversed(history) if item["role"] == "user"), "")
 
 
 def normalize(raw, fallback):
