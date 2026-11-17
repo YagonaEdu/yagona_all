@@ -43,8 +43,15 @@ build:
           cp -R "$APP" build/Payload/
           (cd build && zip -qry yagona-unsigned.ipa Payload)
           ls -lh build/yagona-unsigned.ipa
+          # upload_artifact resolves paths from the repository root (this app lives in yagona-app/),
+          # so also leave a copy at a fixed absolute path
+          mkdir -p /tmp/yagona-artifact && cp build/yagona-unsigned.ipa /tmp/yagona-artifact/
+          echo "Project dir: $(pwd)"
     - eas/upload_artifact:
         name: Upload IPA
         inputs:
           type: build-artifact
-          path: build/yagona-unsigned.ipa
+          path: |
+            /tmp/yagona-artifact/yagona-unsigned.ipa
+            yagona-app/build/yagona-unsigned.ipa
+            build/yagona-unsigned.ipa
