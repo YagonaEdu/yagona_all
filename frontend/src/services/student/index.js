@@ -161,6 +161,15 @@ export function reviewWord(wordId, known) {
   return api.post("/vocab-practice/review", { word_id: wordId, known });
 }
 
+/** «Make a sentence»: AI checks the sentence and saves the word's progress. */
+export function checkVocabSentence(wordId, sentence, language) {
+  return api.post(
+    "/ai/vocab-sentence",
+    { word_id: wordId, sentence, ...(language ? { language } : {}) },
+    { timeout: 45000 },
+  );
+}
+
 export function addWordsToPractice(wordIds) {
   return api.post("/vocab-practice/add", { word_ids: wordIds });
 }

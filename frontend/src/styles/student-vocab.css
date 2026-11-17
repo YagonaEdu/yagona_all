@@ -602,3 +602,199 @@
   .st-exam-timer.is-danger,
   .st-progress-track > span { animation: none; transition: none; }
 }
+
+/* ---------- practice tasks: multiple choice and «make a sentence» ---------- */
+
+.st-task {
+  display: grid;
+  gap: 18px;
+  padding: 24px;
+  border: 1px solid var(--y-border);
+  border-radius: var(--y-radius-card);
+  background: var(--y-surface);
+  box-shadow: var(--y-shadow-sm);
+}
+
+.st-task-kind {
+  justify-self: start;
+  padding: 4px 12px;
+  border-radius: var(--y-radius-pill);
+  background: var(--y-blue-50);
+  color: var(--y-blue-600);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.st-task-prompt {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 18px 48px;
+  text-align: center;
+}
+
+.st-task-prompt strong {
+  color: var(--y-navy-900);
+  font-size: clamp(26px, 5vw, 36px);
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.st-task-prompt span {
+  color: var(--y-text-muted);
+  font-size: 15px;
+}
+
+.st-task-speak {
+  position: absolute;
+  top: 8px;
+  right: 0;
+}
+
+.st-task-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.st-task-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 12px 16px;
+  border: 2px solid var(--y-border);
+  border-radius: 16px;
+  background: var(--y-surface);
+  color: var(--y-navy-900);
+  font: 600 16px/1.35 var(--y-font);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, transform 0.15s;
+}
+
+.st-task-option:not(:disabled):hover {
+  border-color: var(--y-blue-400);
+  transform: translateY(-1px);
+}
+
+.st-task-option:disabled {
+  cursor: default;
+}
+
+.st-task-option kbd {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--y-surface-2);
+  color: var(--y-text-muted);
+  font: 700 12px var(--y-font);
+}
+
+.st-task-option.is-right {
+  border-color: var(--y-teal-700);
+  background: #e3f6f3;
+}
+
+.st-task-option.is-wrong {
+  border-color: var(--y-danger);
+  background: var(--y-danger-bg);
+}
+
+.st-task-option.is-dim {
+  opacity: 0.5;
+}
+
+.st-task-result,
+.st-task-review {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  font-weight: 700;
+}
+
+.st-task-review {
+  display: grid;
+  justify-items: start;
+  font-weight: 400;
+}
+
+.st-task-review p {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.st-task-result.is-right,
+.st-task-review.is-right {
+  background: #e3f6f3;
+  color: var(--y-teal-700);
+}
+
+.st-task-result.is-wrong,
+.st-task-review.is-wrong {
+  background: var(--y-danger-bg);
+  color: var(--y-danger);
+}
+
+.st-task-review p,
+.st-task-review q {
+  color: var(--y-navy-900);
+}
+
+.st-task-label {
+  font-weight: 700;
+}
+
+.st-task-result .y-btn kbd {
+  margin-left: 6px;
+  opacity: 0.7;
+  font-size: 11px;
+}
+
+.st-task-sentence {
+  display: grid;
+  gap: 12px;
+}
+
+.st-task-sentence textarea {
+  width: 100%;
+  min-height: 84px;
+  padding: 14px 16px;
+  border: 2px solid var(--y-border);
+  border-radius: 16px;
+  font: 16px/1.5 var(--y-font);
+  resize: vertical;
+}
+
+.st-task-sentence textarea:focus {
+  outline: none;
+  border-color: var(--y-blue-400);
+}
+
+.st-task-sentence .y-btn {
+  justify-self: end;
+  min-height: 44px;
+}
+
+@media (max-width: 560px) {
+  .st-task {
+    padding: 18px 16px;
+  }
+
+  .st-task-options {
+    grid-template-columns: 1fr;
+  }
+
+  .st-task-sentence .y-btn {
+    justify-self: stretch;
+  }
+}
