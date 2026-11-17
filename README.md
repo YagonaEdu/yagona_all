@@ -9,6 +9,7 @@ National AI Hackathon · трек «Образование».
 | `Backend-main/` | API, мультитенантность, AI (`ai/`) | Django 5.2 + DRF, Celery, PostgreSQL/SQLite |
 | `frontend/` | веб: владелец, ресепшн, учитель, ученик | React 19 + Vite |
 | `yagona-app/` | мобильное приложение ученика | Expo |
+| `frontend/public/landing/` | рекламный лендинг (UZ / RU / EN, без сборки) | HTML + CSS + JS |
 
 Подробно: [`Backend-main/README.md`](Backend-main/README.md) (раздел «Yagona AI»), [`frontend/README.md`](frontend/README.md).
 
