@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
+import { MARK_SRC } from "@/components/brand";
 import LanguageSwitch from "@/components/layout/LanguageSwitch";
 import { APP_MODES } from "@/constants";
 import { useI18n } from "@/i18n/useI18n";
@@ -261,7 +262,8 @@ export default function LoginPage() {
 
       <div className="lg-body">
         <span className="lg-logo-tile" aria-hidden="true">
-          <img src="/login/logo-tile.svg" width="44" height="44" alt="" />
+          {/* The real Yagona mark (not the simplified line drawing). */}
+          <img src={MARK_SRC} width="52" height="52" alt="" draggable="false" />
         </span>
         <h2 className="lg-title">{t("login.title")}</h2>
         <p className="lg-lead">{t("login.lead")}</p>

@@ -60,6 +60,18 @@
 }
 .lg-logo { display: flex; align-items: center; gap: 14px; }
 .lg-logo img { flex: none; display: block; }
+/* The real Yagona mark on a white badge: its navy parts stay visible on the navy panel. */
+.lg-logo-badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.45);
+}
+.lg-logo-badge img { width: 40px; height: 40px; object-fit: contain; }
 .lg-logo span { display: grid; }
 .lg-logo strong { font-size: 24px; font-weight: 700; line-height: 29px; letter-spacing: -0.4px; }
 .lg-logo small { color: #8fa3d6; font-size: 12px; font-weight: 600; line-height: 14.5px; letter-spacing: 1px; text-transform: uppercase; }
@@ -107,13 +119,15 @@
 .lg-logo-tile {
   display: grid;
   place-items: center;
-  width: 64px;
-  height: 64px;
+  width: 72px;
+  height: 72px;
   margin-bottom: 24px;
-  border-radius: 18px;
-  background: var(--lg-blue-bg);
+  border-radius: 20px;
+  background: #fff;
+  border: 1px solid var(--lg-border, #e3e8f2);
+  box-shadow: 0 10px 24px -14px rgba(20, 39, 94, 0.35);
 }
-.lg-logo-tile img { display: block; }
+.lg-logo-tile img { display: block; width: 52px; height: 52px; object-fit: contain; }
 .lg-title { margin: 0; font-size: 32px; font-weight: 800; line-height: 1.2; letter-spacing: -1px; }
 .lg-title-sm { font-size: 30px; }
 .lg-lead { margin: 8px 0 0; color: var(--lg-muted); font-size: 15px; line-height: 1.25; }

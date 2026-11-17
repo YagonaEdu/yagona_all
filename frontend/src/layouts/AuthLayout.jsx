@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { Outlet } from "react-router-dom";
 import BrandSplash from "@/components/BrandSplash";
+import { MARK_SRC } from "@/components/brand";
 import { useI18n } from "@/i18n/useI18n";
 import "@/styles/login.css";
 
@@ -43,7 +44,9 @@ export default function AuthLayout() {
 
         <div className="lg-brand-inner">
           <div className="lg-logo">
-            <img src="/login/logo-mark.svg" width="52" height="52" alt="" />
+            <span className="lg-logo-badge" aria-hidden="true">
+              <img src={MARK_SRC} width="40" height="40" alt="" draggable="false" />
+            </span>
             <span>
               <strong>Yagona</strong>
               <small>{t("login.tagline")}</small>
