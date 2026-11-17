@@ -12,41 +12,6 @@ const FEATURES = [
   { icon: "/login/ic-lock.svg", title: "login.featureSecureTitle", text: "login.featureSecureText" },
 ];
 
-/* Decorative product preview on the brand panel (aria-hidden): Yagona AI chat,
-   attendance ring and the AI notebook check. */
-function BrandShowcase({ t }) {
-  return (
-    <div className="lg-show" aria-hidden="true">
-      <div className="lg-glass lg-show-chat">
-        <div className="lg-show-head">
-          <span className="lg-show-spark">✦</span>
-          <strong>Yagona AI</strong>
-          <span className="lg-show-live" />
-        </div>
-        <p className="lg-bubble is-me">2x + 3 = 11 — x?</p>
-        <p className="lg-bubble is-ai">
-          2x = 11 − 3 = 8 → <b>x = 4</b>
-        </p>
-        <span className="lg-show-tag">{t("login.showLab")}</span>
-      </div>
-      <div className="lg-glass lg-show-ring">
-        <svg viewBox="0 0 44 44" width="56" height="56">
-          <circle cx="22" cy="22" r="18" className="lg-ring-bg" />
-          <circle cx="22" cy="22" r="18" className="lg-ring-fg" />
-        </svg>
-        <span>
-          <strong>92%</strong>
-          <small>{t("login.showAttendance")}</small>
-        </span>
-      </div>
-      <div className="lg-glass lg-show-chip">
-        <span className="lg-show-check">✓</span>
-        {t("login.showCheck")}
-      </div>
-    </div>
-  );
-}
-
 export default function AuthLayout() {
   const { t } = useI18n();
   const [ready, setReady] = useState(() => {
@@ -88,10 +53,7 @@ export default function AuthLayout() {
             </span>
           </div>
 
-          <BrandShowcase t={t} />
-
           <div className="lg-hero">
-            <span className="lg-eyebrow">✦ {t("login.eyebrow")}</span>
             <h1>{hero.title}</h1>
             <p>{hero.lead}</p>
             <ul className="lg-features">
