@@ -1037,3 +1037,48 @@
   opacity: 0.45;
   cursor: default;
 }
+
+/* ---------- phones: keep the chat above the fixed bottom menu ---------- */
+
+@media (max-width: 767px) {
+  .tu-page {
+    min-height: calc(100dvh - 190px);
+    gap: 10px;
+  }
+
+  /* The bottom menu is fixed (≈66px + the iPhone home bar): the input sticks above it. */
+  .tu-input {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    padding: 6px 6px 6px 8px;
+  }
+
+  .tu-clip {
+    margin-left: 0;
+  }
+
+  .tu-me-wrap {
+    max-width: 88%;
+  }
+
+  .tu-ai-text {
+    font-size: 15px;
+  }
+
+  .tu-bar {
+    gap: 8px;
+  }
+
+  .tu-new {
+    padding: 8px 12px;
+  }
+
+  .tu-welcome h2 {
+    font-size: 20px;
+    line-height: 1.3;
+  }
+
+  .tu-help {
+    margin-top: -4px;
+    font-size: 11px;
+  }
+}

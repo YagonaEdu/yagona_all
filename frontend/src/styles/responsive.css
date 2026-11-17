@@ -1,0 +1,91 @@
+/* ============================================================
+   Responsive & UI/UX safety rules for the whole site (loaded last in main.jsx).
+   Low-specificity defaults (:where) so page styles still win; !important only where
+   a browser rule must be beaten everywhere (iOS input zoom, reduced motion).
+   ============================================================ */
+
+/* Text never resized by the phone on rotation; no sideways page scroll. Wide content
+   (tables, week schedule, code) scrolls inside its own container instead. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  overflow-x: clip;
+}
+
+/* Media never wider than its column. */
+:where(img, video, canvas, iframe) {
+  max-width: 100%;
+}
+
+/* Long words and links wrap instead of pushing the layout wider. */
+:where(h1, h2, h3, h4, p, li, dd, blockquote, figcaption) {
+  overflow-wrap: break-word;
+}
+
+/* Visible keyboard focus (WCAG 2.4.7) where a component has no own focus style. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--y-blue-600, #0069f9);
+  outline-offset: 2px;
+}
+
+/* Flex/grid children may shrink below their content (a classic overflow source). */
+:where(.sx-content, .st-content, .sx-page, .sx-card) > * {
+  min-width: 0;
+}
+
+@media (max-width: 767px) {
+  /* iOS Safari zooms the page into any field under 16px; keep fields at 16px on phones. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* Dialogs fit the screen and scroll inside. */
+  :where([role="dialog"]) {
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+  }
+
+  /* Wide tables scroll sideways inside their card with momentum scrolling. */
+  :where(
+      .table-wrap,
+      .sx-table-wrap,
+      .tg-table-wrap,
+      .finance-table-wrap,
+      .billing-table-wrap,
+      .staff-table-wrap,
+      .attendance-table-wrap
+    ) {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* Touch screens: small controls get a more comfortable hit area. */
+@media (pointer: coarse) {
+  :where(.rx-lang button) {
+    min-height: 32px;
+  }
+
+  :where(input[type="checkbox"], input[type="radio"]) {
+    min-width: 20px;
+    min-height: 20px;
+  }
+}
+
+/* Respect "reduce motion" in the OS settings. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
