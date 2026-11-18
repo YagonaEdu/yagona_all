@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { activeLanguage } from "@/i18n";
 import { answerSelfTest, finishSelfTest, getSelfTest } from "@/services/student";
+import { aiAccessError } from "@/utils/aiAccess";
 import { IconArrowLeft } from "./icons";
 import { CardSkeleton, LoadError, Ring, useCabinetHeader } from "./parts";
 
@@ -214,7 +215,7 @@ export default function StudentSelfTestRunPage() {
         questions: current.questions.map((item) => (item.id === updated.id ? updated : item)),
       }));
     } catch (err) {
-      setError(err.message || tr("Не удалось проверить ответ"));
+      setError(aiAccessError(err) || err.message || tr("Не удалось проверить ответ"));
     } finally {
       setBusy(false);
     }

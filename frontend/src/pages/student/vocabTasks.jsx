@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { activeLanguage } from "@/i18n";
 import { tr } from "@/i18n/studentText";
 import { checkVocabSentence } from "@/services/student";
+import { aiAccessError } from "@/utils/aiAccess";
 import { SpeakButton, translationText } from "./vocabParts";
 
 function lang() {
@@ -136,7 +137,7 @@ export function SentenceTask({ card, onDone }) {
     try {
       setResult(await checkVocabSentence(card.id, sentence, lang()));
     } catch (exc) {
-      setError(exc.message || tr("AI сейчас не ответил. Попробуй ещё раз."));
+      setError(aiAccessError(exc) || exc.message || tr("AI сейчас не ответил. Попробуй ещё раз."));
     } finally {
       setChecking(false);
     }

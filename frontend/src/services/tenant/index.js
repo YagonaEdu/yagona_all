@@ -35,6 +35,14 @@ export async function updatePlatformTenant(id, payload) {
 
 export const patchPlatformTenant = updatePlatformTenant;
 
+export async function getPlatformAIUsage(days = 30) {
+  return api.get(`/platform/ai/usage?days=${days}`, { tenant: false });
+}
+
+export async function updatePlatformAIAccess(id, payload) {
+  return api.patch(`/platform/ai/centers/${id}`, payload, { tenant: false });
+}
+
 export async function listPlatformStudents(params = "") {
   const query = params ? `?${params}` : "?page_size=100";
   return results(await api.get(`/platform/students${query}`, { tenant: false }));

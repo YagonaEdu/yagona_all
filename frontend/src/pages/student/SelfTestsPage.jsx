@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAsync } from "@/hooks/useAsync";
 import { activeLanguage } from "@/i18n";
 import { createSelfTest, getSelfTestSources, listSelfTests } from "@/services/student";
+import { aiAccessError } from "@/utils/aiAccess";
 import { formatWhen, pluralRu } from "@/utils/format";
 import { CardSkeleton, LoadError, useCabinetHeader } from "./parts";
 
@@ -84,7 +85,7 @@ export default function StudentSelfTestsPage() {
       const test = await createSelfTest({ source, sourceId, kind, count, language: activeLanguage() });
       navigate(`/student/self-tests/${test.id}`, { state: { test } });
     } catch (err) {
-      setError(err.message || tr("Не удалось создать тест"));
+      setError(aiAccessError(err) || err.message || tr("Не удалось создать тест"));
       setBusy(false);
     }
   };

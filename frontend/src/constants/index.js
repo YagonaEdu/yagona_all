@@ -106,4 +106,5 @@ export const SUPER_ADMIN_NAV = [
   { to: "/super/licenses", label: "Лицензии", group: "Биллинг" },
   { to: "/super/wallet", label: "Кошелёк", group: "Биллинг" },
   { to: "/super/analytics", label: "Аналитика", group: "Аналитика" },
+  { to: "/super/ai", label: "AI", group: "Аналитика" },
 ];

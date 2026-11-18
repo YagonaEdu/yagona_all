@@ -160,6 +160,16 @@ export const ai = {
     uz: "AI hozir ishlamayapti. Birozdan keyin urinib ko‘ring.",
     en: "AI is unavailable right now. Try again later.",
   },
+  err_ai_disabled: {
+    ru: "AI отключён для вашего учебного центра. Обратитесь к администратору.",
+    uz: "O‘quv markazingiz uchun AI o‘chirilgan. Administratorga murojaat qiling.",
+    en: "AI is turned off for your learning centre. Contact the administrator.",
+  },
+  err_ai_limit_reached: {
+    ru: "Лимит AI на этот месяц исчерпан. Обратитесь к администратору.",
+    uz: "Bu oy uchun AI limiti tugadi. Administratorga murojaat qiling.",
+    en: "This month's AI limit is used up. Contact the administrator.",
+  },
   err_ai_bad_response: {
     ru: "Не удалось разобрать ответ AI. Попробуйте ещё раз.",
     uz: "AI javobini o‘qib bo‘lmadi. Qayta urinib ko‘ring.",

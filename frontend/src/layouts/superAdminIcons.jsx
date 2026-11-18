@@ -88,6 +88,15 @@ export function IconChart(props) {
   );
 }
 
+export function IconSpark(props) {
+  return (
+    <Svg {...props}>
+      <path d="M12 3.5l1.9 4.9 4.9 1.9-4.9 1.9L12 17.1l-1.9-4.9-4.9-1.9 4.9-1.9z" />
+      <path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" />
+    </Svg>
+  );
+}
+
 export function IconMenu(props) {
   return (
     <Svg {...props}>
@@ -138,4 +147,5 @@ export const SUPER_NAV_ICONS = {
   "/super/licenses": IconLicense,
   "/super/wallet": IconWallet,
   "/super/analytics": IconChart,
+  "/super/ai": IconSpark,
 };

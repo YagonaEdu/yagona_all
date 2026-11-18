@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { activeLanguage } from "@/i18n";
 import { tr } from "@/i18n/studentText";
 import { api } from "@/services/api/client";
+import { aiAccessError } from "@/utils/aiAccess";
 import MathText, { MathFormula } from "./math/MathText";
 import "@/styles/student-tutor.css";
 
@@ -162,6 +163,8 @@ function ChatList({
 }
 
 function errorText(error) {
+  const access = aiAccessError(error);
+  if (access) return access;
   const status = error?.status;
   if (status === 0 || error?.payload?.code === "network")
     return tr("Нет связи с сервером. Проверьте интернет.");

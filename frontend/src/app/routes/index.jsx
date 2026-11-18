@@ -42,6 +42,7 @@ const SUPER_ROUTES = [
   { path: "/super/licenses", page: P.LicensesPage },
   { path: "/super/wallet", page: P.WalletPage },
   { path: "/super/analytics", page: P.AnalyticsPage },
+  { path: "/super/ai", page: P.PlatformAIPage },
 ];
 
 const STUDENT_ROUTES = [

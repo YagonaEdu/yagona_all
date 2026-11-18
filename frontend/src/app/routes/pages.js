@@ -59,3 +59,4 @@ export const PlansPage = lazy(() => import("@/pages/super-admin/PlansPage"));
 export const LicensesPage = lazy(() => import("@/pages/super-admin/LicensesPage"));
 export const WalletPage = lazy(() => import("@/pages/super-admin/WalletPage"));
 export const AnalyticsPage = lazy(() => import("@/pages/super-admin/AnalyticsPage"));
+export const PlatformAIPage = lazy(() => import("@/pages/super-admin/AIUsagePage"));
