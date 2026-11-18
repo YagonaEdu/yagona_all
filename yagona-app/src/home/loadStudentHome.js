@@ -5,11 +5,15 @@ import { matchStudent } from "./matchStudent";
 
 export async function loadStudentHome() {
   const session = (await loadSession()) || {};
-  const meResult = await getOptional("/me", { tenant: false });
+  // Both describe the account only, so they go out together: every round trip
+  // counts when the phone reaches the server through a tunnel.
+  const [meResult, tenantsResult] = await Promise.all([
+    getOptional("/me", { tenant: false }),
+    getOptional("/me/tenants", { tenant: false }),
+  ]);
   if (meResult.error?.status === 401) throw meResult.error;
   const user = meResult.data || session.user || null;
 
-  const tenantsResult = await getOptional("/me/tenants", { tenant: false });
   const memberships = Array.isArray(tenantsResult.data) ? tenantsResult.data : session.memberships || [];
   const tenantId = memberships.some((item) => item.tenant_id === session.tenantId)
     ? session.tenantId
@@ -40,6 +44,7 @@ export async function loadStudentHome() {
     invoices,
     subscriptions,
     plans,
+    attendance,
   ] = await Promise.all([
     getOptionalList("/groups?page_size=100"),
     getOptionalList("/courses?page_size=100"),
@@ -57,6 +62,12 @@ export async function loadStudentHome() {
       ? getOptionalList(`/subscriptions?student=${student.id}&page_size=100`)
       : Promise.resolve({ items: [], error: null }),
     getOptionalList("/plans?page_size=100"),
+    // All of the student's marks in one request (the server returns only their
+    // own rows) instead of one /lessons/<id>/attendance call per lesson.
+    // StudyProvider reuses these rows, so they are not fetched twice.
+    student
+      ? getOptionalList(`/attendance?student=${student.id}&page_size=500`)
+      : Promise.resolve({ items: [], error: null }),
   ]);
 
   const groupIds = new Set(
@@ -65,28 +76,16 @@ export async function loadStudentHome() {
   const attendanceByLesson = {};
   let attendanceError = null;
   if (student?.id) {
-    const needed = lessonsNeedingAttendance(new Date(), lessons.items, groupIds);
-    const marks = await Promise.all(
-      needed.map(async (lesson) => {
-        const result = await getOptional(`/lessons/${lesson.id}/attendance`);
-        return { id: lesson.id, result };
-      }),
-    );
-    let attendanceFails = 0;
-    let attendanceOk = 0;
-    marks.forEach(({ id, result }) => {
-      if (result.forbidden) return;
-      if (result.error) {
-        attendanceFails += 1;
-        return;
-      }
-      attendanceOk += 1;
-      const rows = Array.isArray(result.data) ? result.data : [];
-      const mine = rows.find((row) => row.student === student.id);
-      if (mine?.status) attendanceByLesson[id] = mine.status;
-    });
-    if (attendanceOk === 0 && attendanceFails > 0) {
-      attendanceError = marks[0]?.result?.error;
+    // Same lessons as before get a mark, so the home screen reads exactly as it did.
+    const needed = new Set(lessonsNeedingAttendance(new Date(), lessons.items, groupIds).map((lesson) => lesson.id));
+    if (attendance.error && !attendance.forbidden) {
+      attendanceError = attendance.error;
+    } else {
+      attendance.items.forEach((row) => {
+        if (row.student === student.id && row.status && needed.has(row.lesson)) {
+          attendanceByLesson[row.lesson] = row.status;
+        }
+      });
     }
   }
 
@@ -104,6 +103,8 @@ export async function loadStudentHome() {
     subscriptions: subscriptions.items,
     plans: plans.items,
     attendanceByLesson,
+    // Full attendance history for StudyProvider (streak, stars); null when it was not loaded.
+    attendance: student?.id && !attendance.error ? attendance.items : null,
     errors: {
       student: students.error,
       groups: groups.error,

@@ -205,6 +205,16 @@ export function mockRequest(path, { method = "GET", tenantId, body } = {}) {
   if (attendance) {
     return [{ student: center.student.id, status: "present" }];
   }
+  // The student's whole history in one list, as the real /attendance returns it.
+  if (route === "/attendance") {
+    return {
+      results: (center.lessons || []).map((lesson) => ({
+        lesson: lesson.id,
+        student: center.student.id,
+        status: "present",
+      })),
+    };
+  }
 
   const list = LISTS.find((name) => route === `/${name}`);
   if (list) return { results: center[list] };

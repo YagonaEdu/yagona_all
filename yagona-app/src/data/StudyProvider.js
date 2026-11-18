@@ -161,7 +161,12 @@ export function StudyProvider({ children }) {
       getOptionalList("/materials?status=published&page_size=100"),
       getOptionalList("/notifications?page_size=50"),
       getOptional("/notifications/unread-count"),
-      studentId ? getOptionalList(`/attendance?student=${studentId}&page_size=500`) : Promise.resolve({ items: [] }),
+      // The home loader already brought the same rows; ask again only if it could not.
+      sources.attendance
+        ? Promise.resolve({ items: sources.attendance })
+        : studentId
+          ? getOptionalList(`/attendance?student=${studentId}&page_size=500`)
+          : Promise.resolve({ items: [] }),
       studentId ? getOptionalList(`/student-guardians?student=${studentId}&page_size=50`) : Promise.resolve({ items: [] }),
       getOptionalList("/guardians?page_size=50"),
       getOptionalList("/vocab-exams?page_size=50"),
