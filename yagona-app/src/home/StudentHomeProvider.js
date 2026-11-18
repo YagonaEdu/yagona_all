@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { ApiError, switchTenant } from "../api";
 import { useSession } from "../navigation/session";
+import { loadSession } from "../session";
+import { loadHomeCache, saveHomeCache } from "./homeCache";
 import { loadStudentHome } from "./loadStudentHome";
 
 const StudentHomeContext = createContext(null);
@@ -16,9 +18,11 @@ export function StudentHomeProvider({ children }) {
   const [memberships, setMemberships] = useState([]);
   const { onSessionChange } = useSession();
 
-  const load = useCallback(async (isRefresh = false) => {
-    if (isRefresh) setRefreshing(true);
-    else setLoading(true);
+  // mode: "first" shows the loading screen, "refresh" the pull-to-refresh
+  // spinner, "silent" nothing (a saved copy is already on screen).
+  const load = useCallback(async (mode = "first") => {
+    if (mode === "refresh") setRefreshing(true);
+    else if (mode === "first") setLoading(true);
     try {
       const result = await loadStudentHome();
       setView(result.view);
@@ -26,9 +30,13 @@ export function StudentHomeProvider({ children }) {
       setTenantId(result.tenantId || null);
       setMemberships(result.memberships || []);
       setFatal(null);
+      saveHomeCache(result);
     } catch (error) {
-      const message = error instanceof ApiError || error?.message ? error.message : "network";
-      setFatal(message);
+      // A failed background refresh keeps the saved copy on screen.
+      if (mode !== "silent") {
+        const message = error instanceof ApiError || error?.message ? error.message : "network";
+        setFatal(message);
+      }
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -37,7 +45,25 @@ export function StudentHomeProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    load(false);
+    let cancelled = false;
+    (async () => {
+      // Show the last good data at once, then bring it up to date.
+      const cached = await loadHomeCache(await loadSession());
+      if (cancelled) return;
+      if (cached) {
+        setView(cached.view);
+        setSources(cached.sources);
+        setTenantId(cached.tenantId || null);
+        setMemberships(cached.memberships || []);
+        setLoading(false);
+        load("silent");
+      } else {
+        load("first");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [load]);
 
   const switchCenter = useCallback(
@@ -55,7 +81,7 @@ export function StudentHomeProvider({ children }) {
           return;
         }
         setTenantId(nextId);
-        await load(false);
+        await load("first");
       } catch (error) {
         setSwitching(false);
         setLoading(false);
@@ -81,8 +107,8 @@ export function StudentHomeProvider({ children }) {
       tenantId,
       memberships,
       currentCenter,
-      refresh: () => load(true),
-      retry: () => load(false),
+      refresh: () => load("refresh"),
+      retry: () => load("first"),
       switchCenter,
     }),
     [

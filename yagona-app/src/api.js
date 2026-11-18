@@ -4,7 +4,10 @@ import { DEMO_LOGIN, demoTokens, mockRequest } from "./data/mockServer";
 
 export { API_ORIGIN };
 
-const FETCH_MS = 12000;
+// Through a free tunnel (ngrok) requests wait in a queue on the way to the
+// server; 12 s cut off the last ones of a login burst before they were even
+// sent. 25 s lets them arrive while a dead server is still reported in time.
+const FETCH_MS = 25000;
 
 function isNetworkFailure(error) {
   const message = String(error?.message || error || "");
@@ -195,6 +198,43 @@ export async function getOptional(path, options) {
     if (error?.status === 403) return { data: null, error: null, forbidden: true };
     return { data: null, error };
   }
+}
+
+// Several GETs in one round trip through POST /batch (backend core/batch.py).
+// Each answer has the same shape as getOptional() gives for a single path.
+// An older backend without /batch, or the offline demo, gets the same paths
+// as separate requests, so callers never depend on the server version.
+let batchSupported = true;
+
+function batchItem({ status, data }) {
+  if (status >= 200 && status < 300) return { data, error: null };
+  if (status === 403) return { data: null, error: null, forbidden: true };
+  return { data: null, error: new ApiError(status, data) };
+}
+
+export async function batchGet(paths, options) {
+  const session = (await loadSession()) || {};
+  if (batchSupported && !session.demo && paths.length > 1) {
+    try {
+      const result = await api.post("/batch", { requests: paths }, options);
+      if (Array.isArray(result?.responses) && result.responses.length === paths.length) {
+        return result.responses.map(batchItem);
+      }
+    } catch (error) {
+      if (error?.status === 404 || error?.status === 405) batchSupported = false;
+      // Any other failure: the separate requests below report it path by path.
+    }
+  }
+  return Promise.all(paths.map((path) => getOptional(path, options)));
+}
+
+// A batchGet() answer as getOptionalList() would give it.
+export function asList(result) {
+  return {
+    items: result?.data ? unwrapList(result.data) : [],
+    error: result?.error || null,
+    ...(result?.forbidden ? { forbidden: true } : {}),
+  };
 }
 
 // Offline demo account: no backend needed, data comes from data/mockServer.js.

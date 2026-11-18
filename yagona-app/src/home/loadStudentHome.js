@@ -1,16 +1,39 @@
-import { getOptional, getOptionalList } from "../api";
+import { asList, batchGet, getOptionalList } from "../api";
 import { loadSession, updateSession } from "../session";
 import { buildHomeView, lessonsNeedingAttendance } from "./buildHomeView";
 import { matchStudent } from "./matchStudent";
 
+// Lists the home and study screens need that do not depend on who the student is.
+const COMMON = {
+  groups: "/groups?page_size=100",
+  courses: "/courses?page_size=100",
+  rooms: "/rooms?page_size=100",
+  lessons: "/lessons?page_size=100&ordering=-starts_at",
+  plans: "/plans?page_size=100",
+  // StudyProvider's lists travel in the same round trip (see sources.study).
+  homeworks: "/homeworks?page_size=100",
+  materials: "/materials?status=published&page_size=100",
+  inbox: "/notifications?page_size=50",
+  unread: "/notifications/unread-count",
+  guardians: "/guardians?page_size=50",
+  vocabExams: "/vocab-exams?page_size=50",
+};
+
+function studentsPath(user) {
+  const query = user?.phone || user?.email || "";
+  return query ? `/students?page_size=100&search=${encodeURIComponent(query)}` : "/students?page_size=100";
+}
+
+// Through a slow tunnel every round trip costs about a second, so the home
+// screen loads in two batches (POST /batch) instead of ~25 separate requests:
+// 1) the account, the student search and every list that is the same for all
+//    students; 2) the lists filtered by the student's id.
 export async function loadStudentHome() {
   const session = (await loadSession()) || {};
-  // Both describe the account only, so they go out together: every round trip
-  // counts when the phone reaches the server through a tunnel.
-  const [meResult, tenantsResult] = await Promise.all([
-    getOptional("/me", { tenant: false }),
-    getOptional("/me/tenants", { tenant: false }),
-  ]);
+  const names = Object.keys(COMMON);
+  const firstPaths = ["/me", "/me/tenants", studentsPath(session.user), ...names.map((key) => COMMON[key])];
+  const first = await batchGet(firstPaths);
+  const [meResult, tenantsResult, studentsFirst] = first;
   if (meResult.error?.status === 401) throw meResult.error;
   const user = meResult.data || session.user || null;
 
@@ -25,50 +48,42 @@ export async function loadStudentHome() {
     studentId: tenantId === latest.tenantId ? latest.studentId : null,
   }));
 
-  const query = user?.phone || user?.email || "";
-  const studentsPath = query
-    ? `/students?page_size=100&search=${encodeURIComponent(query)}`
-    : "/students?page_size=100";
-  const students = await getOptionalList(studentsPath);
+  // Rare: the saved center is gone or the account's phone changed. Then the
+  // first batch asked for the wrong things; ask again with the right ones.
+  let common = Object.fromEntries(names.map((key, index) => [key, first[index + 3]]));
+  let students = asList(studentsFirst);
+  if (tenantId !== session.tenantId) {
+    const again = await batchGet([studentsPath(user), ...names.map((key) => COMMON[key])]);
+    students = asList(again[0]);
+    common = Object.fromEntries(names.map((key, index) => [key, again[index + 1]]));
+  } else if (studentsPath(user) !== studentsPath(session.user)) {
+    students = await getOptionalList(studentsPath(user));
+  }
   const student = matchStudent(students.items, user);
-
   await updateSession({ studentId: student?.id && tenantId ? student.id : null });
 
-  const [
-    groups,
-    courses,
-    rooms,
-    staff,
-    lessons,
-    enrollments,
-    invoices,
-    subscriptions,
-    plans,
-    attendance,
-  ] = await Promise.all([
-    getOptionalList("/groups?page_size=100"),
-    getOptionalList("/courses?page_size=100"),
-    getOptionalList("/rooms?page_size=100"),
-    // Students get 403 on /staff; real lessons carry teacher_name instead.
-    session.demo ? getOptionalList("/staff?page_size=100") : Promise.resolve({ items: [], error: null }),
-    getOptionalList("/lessons?page_size=100&ordering=-starts_at"),
-    student
-      ? getOptionalList(`/enrollments?student=${student.id}&page_size=100`)
-      : Promise.resolve({ items: [], error: null }),
-    student
-      ? getOptionalList(`/invoices?student=${student.id}&page_size=100`)
-      : Promise.resolve({ items: [], error: null }),
-    student
-      ? getOptionalList(`/subscriptions?student=${student.id}&page_size=100`)
-      : Promise.resolve({ items: [], error: null }),
-    getOptionalList("/plans?page_size=100"),
-    // All of the student's marks in one request (the server returns only their
-    // own rows) instead of one /lessons/<id>/attendance call per lesson.
-    // StudyProvider reuses these rows, so they are not fetched twice.
-    student
-      ? getOptionalList(`/attendance?student=${student.id}&page_size=500`)
-      : Promise.resolve({ items: [], error: null }),
-  ]);
+  const empty = { items: [], error: null };
+  const mine = student
+    ? (
+        await batchGet([
+          `/enrollments?student=${student.id}&page_size=100`,
+          `/invoices?student=${student.id}&page_size=100`,
+          `/subscriptions?student=${student.id}&page_size=100`,
+          // All of the student's marks at once (the server returns only their own rows).
+          `/attendance?student=${student.id}&page_size=500`,
+          `/student-guardians?student=${student.id}&page_size=50`,
+        ])
+      ).map(asList)
+    : [empty, empty, empty, empty, empty];
+  const [enrollments, invoices, subscriptions, attendance, links] = mine;
+
+  const groups = asList(common.groups);
+  const courses = asList(common.courses);
+  const rooms = asList(common.rooms);
+  const lessons = asList(common.lessons);
+  const plans = asList(common.plans);
+  // Students get 403 on /staff; real lessons carry teacher_name instead.
+  const staff = session.demo ? await getOptionalList("/staff?page_size=100") : empty;
 
   const groupIds = new Set(
     enrollments.items.filter((item) => item.status === "active" || !item.status).map((item) => item.group),
@@ -105,6 +120,16 @@ export async function loadStudentHome() {
     attendanceByLesson,
     // Full attendance history for StudyProvider (streak, stars); null when it was not loaded.
     attendance: student?.id && !attendance.error ? attendance.items : null,
+    // StudyProvider's first load uses these instead of asking the server again.
+    study: {
+      homeworks: asList(common.homeworks),
+      materials: asList(common.materials),
+      inbox: asList(common.inbox),
+      unread: common.unread,
+      links: student ? links : empty,
+      guardians: asList(common.guardians),
+      vocabExams: asList(common.vocabExams),
+    },
     errors: {
       student: students.error,
       groups: groups.error,

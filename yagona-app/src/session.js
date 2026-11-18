@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
+import { clearHomeCache } from "./home/homeCache";
 
 // The session lives in two places: the login tokens in the phone's secure
 // storage (Keychain / Keystore), everything else (user, centers, chosen
@@ -129,6 +130,8 @@ export function clearSession() {
   return serial(async () => {
     await AsyncStorage.removeItem(KEY);
     await deleteTokens();
+    // The saved home screen belongs to the account that is signing out.
+    await clearHomeCache();
     cache = null;
     loaded = true;
   });

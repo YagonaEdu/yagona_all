@@ -146,6 +146,8 @@ export function StudyProvider({ children }) {
     unread: 0,
   });
   const [localSubmissions, setLocalSubmissions] = useState({});
+  // Which `sources` object already had its prefetched study lists used.
+  const usedStudy = useRef(null);
 
   const load = useCallback(async () => {
     if (!sources) return;
@@ -155,7 +157,24 @@ export function StudyProvider({ children }) {
     const studentId = sources.student?.id;
     const demo = Boolean((await loadSession())?.demo);
 
-    const [homeworks, materials, inbox, unread, attendance, links, guardians, vocabExams] = await Promise.all([
+    // The home loader brought these lists in its own round trip: use them the
+    // first time for each new set of sources, ask the server on later reloads
+    // (e.g. after handing in homework) so the data is never stale.
+    const study = sources.study && usedStudy.current !== sources ? sources.study : null;
+    if (study) usedStudy.current = sources;
+
+    const [homeworks, materials, inbox, unread, attendance, links, guardians, vocabExams] = study
+      ? [
+          study.homeworks,
+          study.materials,
+          study.inbox,
+          study.unread,
+          { items: sources.attendance || [] },
+          study.links,
+          study.guardians,
+          study.vocabExams,
+        ]
+      : await Promise.all([
       // The server already limits students to published work of their groups.
       getOptionalList("/homeworks?page_size=100"),
       getOptionalList("/materials?status=published&page_size=100"),
