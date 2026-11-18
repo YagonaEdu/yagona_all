@@ -14,6 +14,8 @@ import VocabScreen from "../screens/VocabScreen";
 import CombinedScheduleScreen from "../screens/CombinedScheduleScreen";
 import CourseScreen from "../screens/CourseScreen";
 import ExamScreen from "../screens/ExamScreen";
+import SelfTestsScreen from "../screens/SelfTestsScreen";
+import SelfTestRunScreen from "../screens/SelfTestRunScreen";
 import GradeScreen from "../screens/GradeScreen";
 import InvoiceScreen from "../screens/InvoiceScreen";
 import LessonScreen from "../screens/LessonScreen";
@@ -69,6 +71,8 @@ const DETAIL_SCREENS = {
   MissionDone: MissionDoneScreen,
   Rewards: RewardsScreen,
   Exam: ExamScreen,
+  SelfTests: SelfTestsScreen,
+  SelfTestRun: SelfTestRunScreen,
   Material: MaterialScreen,
   Grade: GradeScreen,
   Payment: PaymentScreen,

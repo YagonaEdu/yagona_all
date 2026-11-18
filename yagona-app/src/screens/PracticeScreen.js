@@ -71,6 +71,16 @@ export default function PracticeScreen({ navigation }) {
         </View>
       )}
 
+      {/* Self-tests: the student builds a quiz from a word list or a lesson material. */}
+      <Card onPress={() => navigation.navigate("SelfTests")} accessibilityLabel={t("st_entryTitle")} style={styles.selfTest}>
+        <IconTile icon="sparkles-outline" tone="violet" size={44} />
+        <View style={styles.flex}>
+          <Text style={styles.rowTitle}>{t("st_entryTitle")}</Text>
+          <Text style={styles.rowSub}>{t("st_entrySub")}</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      </Card>
+
       <SectionTitle title={t("dz_quizzes")} />
       {study.loading ? <Skeleton height={72} /> : null}
       {!study.loading && !quizzes.length ? <Text style={styles.muted}>{t("dz_noQuizzes")}</Text> : null}
@@ -223,6 +233,7 @@ const makeStyles = (c) => ({
   rowEnd: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.textSecondary, maxWidth: 110, textAlign: "right" },
   score: { ...type.h3, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
   listCard: { gap: space[3] },
+  selfTest: { flexDirection: "row", alignItems: "center", gap: space[3] },
   listHead: { flexDirection: "row", alignItems: "center", gap: space[3] },
   listMeta: { ...type.caption, color: c.textSecondary },
 });
