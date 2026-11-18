@@ -31,7 +31,25 @@ async function deleteTokens() {
   else await AsyncStorage.removeItem(TOKENS_KEY);
 }
 
+// The session is read from storage once and then kept in memory. Every API
+// request asks for it, and on a real iPhone each Keychain read is slow; read
+// one after another through the queue below, they used to hold back every
+// request after login for seconds.
+let cache = null;
+let loaded = false;
+
+function copy(session) {
+  return session ? JSON.parse(JSON.stringify(session)) : null;
+}
+
 async function readSession() {
+  if (loaded) return copy(cache);
+  cache = await readStoredSession();
+  loaded = true;
+  return copy(cache);
+}
+
+async function readStoredSession() {
   const raw = await AsyncStorage.getItem(KEY);
   if (!raw) return null;
   let rest;
@@ -53,12 +71,27 @@ async function readSession() {
   return { ...rest, access: tokens?.access || null, refresh: tokens?.refresh || null };
 }
 
-async function writeSession(session) {
-  const rest = { ...session };
+function splitSession(session) {
+  const rest = { ...(session || {}) };
   const tokens = { access: rest.access || null, refresh: rest.refresh || null };
   TOKEN_FIELDS.forEach((field) => delete rest[field]);
-  await writeTokens(tokens);
-  await AsyncStorage.setItem(KEY, JSON.stringify(rest));
+  return { rest, tokens };
+}
+
+// Writes only what changed: picking a center or saving the student id must
+// not rewrite the tokens in the Keychain every time.
+async function writeSession(session) {
+  const next = splitSession(session);
+  const prev = loaded && cache ? splitSession(cache) : null;
+  if (!prev || JSON.stringify(prev.tokens) !== JSON.stringify(next.tokens)) {
+    await writeTokens(next.tokens);
+  }
+  const restJson = JSON.stringify(next.rest);
+  if (!prev || JSON.stringify(prev.rest) !== restJson) {
+    await AsyncStorage.setItem(KEY, restJson);
+  }
+  cache = copy({ ...next.rest, ...next.tokens });
+  loaded = true;
 }
 
 // Every read and write goes through one queue, so a slow screen can never
@@ -96,5 +129,7 @@ export function clearSession() {
   return serial(async () => {
     await AsyncStorage.removeItem(KEY);
     await deleteTokens();
+    cache = null;
+    loaded = true;
   });
 }
