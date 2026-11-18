@@ -108,6 +108,8 @@ export default function LoginScreen({ onLoggedIn }) {
 
   return (
     <View style={styles.root}>
+      {/* A soft wash in the logo's own colours (blue into teal), fading to the page. */}
+      <View pointerEvents="none" style={styles.wash} />
       <ScrollView
         style={styles.flex}
         contentContainerStyle={[
@@ -196,7 +198,18 @@ export default function LoginScreen({ onLoggedIn }) {
 }
 
 const makeStyles = (c) => ({
-  root: { flex: 1, backgroundColor: c.background },
+  root: { flex: 1, backgroundColor: c.scheme === "dark" ? c.background : "#FFFFFF" },
+  wash: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: "62%",
+    backgroundImage:
+      c.scheme === "dark"
+        ? "linear-gradient(180deg, #1B2B66 0%, rgba(18,153,139,0.10) 45%, rgba(11,19,48,0) 100%)"
+        : "linear-gradient(180deg, #E4EEFF 0%, #E8F6F3 42%, rgba(255,255,255,0) 100%)",
+  },
   flex: { flex: 1 },
   content: { flexGrow: 1 },
   topBar: { flexDirection: "row", justifyContent: "flex-end" },

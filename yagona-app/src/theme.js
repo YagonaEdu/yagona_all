@@ -126,7 +126,8 @@ const ThemeContext = createContext(null);
 
 export function ThemeProvider({ children }) {
   const system = useColorScheme();
-  const [mode, setModeState] = useState("system");
+  // Light by default; "system" and "dark" stay available in Settings and are remembered.
+  const [mode, setModeState] = useState("light");
 
   useEffect(() => {
     AsyncStorage.getItem(KEY)
