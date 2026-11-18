@@ -66,6 +66,11 @@ class Tenant(UUIDModel, TimeStampedModel):
     includes_crm = models.BooleanField(default=True)
     includes_app = models.BooleanField(default=True)
 
+    # AI access, set by the platform admin. Empty limit = no monthly cap.
+    ai_enabled = models.BooleanField(default=True, db_default=True)
+    ai_monthly_token_limit = models.PositiveIntegerField(null=True, blank=True)
+    ai_monthly_request_limit = models.PositiveIntegerField(null=True, blank=True)
+
     # Branding
     logo = models.FileField(upload_to="tenants/logos/", blank=True, null=True)
     primary_color = models.CharField(max_length=7, blank=True, default="#2563eb")

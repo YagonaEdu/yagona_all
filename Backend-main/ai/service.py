@@ -1,5 +1,8 @@
 """The one door views use to reach the model: runs the call, records AIUsage, maps errors."""
 
+from django.db.models import Count, Sum
+from django.db.models.functions import Coalesce
+from django.utils import timezone
 from rest_framework.exceptions import APIException
 
 from tenants.models import Membership
@@ -27,6 +30,51 @@ class AIServiceError(APIException):
         super().__init__(detail=error.message, code=error.code)
 
 
+AI_DISABLED = providers.AIError(
+    "Bu o‘quv markazi uchun AI o‘chirilgan. Administratorga murojaat qiling.",
+    code="ai_disabled",
+    status_code=403,
+)
+AI_LIMIT_REACHED = providers.AIError(
+    "Bu oy uchun AI limiti tugadi. Administratorga murojaat qiling.",
+    code="ai_limit_reached",
+    status_code=403,
+)
+
+
+def month_start(now=None):
+    now = timezone.localtime(now)
+    return now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+
+
+def month_usage(tenant, now=None):
+    """Billable use this calendar month: successful calls to a real model (demo is free)."""
+    totals = AIUsage.objects.filter(
+        tenant=tenant, created_at__gte=month_start(now), success=True, is_demo=False
+    ).aggregate(
+        requests=Count("id"),
+        input_tokens=Coalesce(Sum("input_tokens"), 0),
+        output_tokens=Coalesce(Sum("output_tokens"), 0),
+    )
+    return {**totals, "tokens": totals["input_tokens"] + totals["output_tokens"]}
+
+
+def check_access(tenant):
+    """Raise AIServiceError when the platform admin turned AI off or the monthly cap is spent."""
+    if tenant is None:
+        return
+    if not tenant.ai_enabled:
+        raise AIServiceError(AI_DISABLED)
+    token_limit, request_limit = tenant.ai_monthly_token_limit, tenant.ai_monthly_request_limit
+    if token_limit is None and request_limit is None:
+        return
+    used = month_usage(tenant)
+    if (token_limit is not None and used["tokens"] >= token_limit) or (
+        request_limit is not None and used["requests"] >= request_limit
+    ):
+        raise AIServiceError(AI_LIMIT_REACHED)
+
+
 def _member(request):
     membership = getattr(request, "membership", None)
     return membership if isinstance(membership, Membership) else None
@@ -48,6 +96,7 @@ def record_usage(request, feature, result=None, *, success=True):
 
 
 def run(request, feature, prompt, system, images=(), *, demo=None, **options):
+    check_access(getattr(request, "tenant", None))
     system = f"{system.strip()}\n\n{CONTENT_IS_NOT_COMMANDS}" if system else CONTENT_IS_NOT_COMMANDS
     try:
         result = providers.complete(prompt, system, images, demo=demo, feature=feature, **options)

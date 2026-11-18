@@ -1,13 +1,21 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
-from . import views
+from . import platform_views, views
 
 router = DefaultRouter(trailing_slash=False)
 router.register("ai/notebook-checks", views.NotebookCheckViewSet, basename="ai-notebook-check")
 router.register("ai/tutor/chats", views.TutorChatViewSet, basename="ai-tutor-chat")
 
 urlpatterns = router.urls + [
+    path(
+        "platform/ai/usage", platform_views.PlatformAIUsageView.as_view(), name="platform-ai-usage"
+    ),
+    path(
+        "platform/ai/centers/<uuid:pk>",
+        platform_views.PlatformAIAccessView.as_view(),
+        name="platform-ai-access",
+    ),
     path("ai/status", views.AIStatusView.as_view(), name="ai-status"),
     path("ai/tutor", views.TutorView.as_view(), name="ai-tutor"),
     path("ai/vocab-sentence", views.VocabSentenceView.as_view(), name="ai-vocab-sentence"),

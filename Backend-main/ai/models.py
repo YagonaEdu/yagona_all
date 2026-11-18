@@ -23,7 +23,11 @@ class AIUsage(TenantModel):
 
     class Meta:
         ordering = ["-created_at"]
-        indexes = [models.Index(fields=["tenant", "feature", "created_at"])]
+        indexes = [
+            models.Index(fields=["tenant", "feature", "created_at"]),
+            # Platform-wide usage reports filter by date across all centres.
+            models.Index(fields=["created_at"], name="ai_aiusage_created_idx"),
+        ]
 
     def __str__(self):
         return f"{self.feature} · {self.provider}"
