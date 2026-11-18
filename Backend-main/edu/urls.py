@@ -22,6 +22,7 @@ urlpatterns = [
     path("api/v1/", include("vocab.urls")),
     path("api/v1/", include("mathlab.urls")),
     path("api/v1/", include("ai.urls")),
+    path("api/v1/", include("selftests.urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
 ]

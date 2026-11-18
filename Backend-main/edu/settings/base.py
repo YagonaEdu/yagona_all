@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "vocab",
     "mathlab",
     "ai",
+    "selftests",
 ]
 
 MIDDLEWARE = [
