@@ -798,3 +798,90 @@
     justify-self: stretch;
   }
 }
+
+/* ============================================================
+   Self-tests («Проверь себя»)
+   ============================================================ */
+.st-selftest-field { display: grid; gap: 10px; }
+.st-selftest-row { display: flex; flex-wrap: wrap; gap: 18px 32px; }
+.st-selftest-sources {
+  display: grid;
+  border: 1px solid var(--y-border);
+  border-radius: var(--y-radius-md);
+  overflow: hidden;
+}
+.st-selftest-source {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  cursor: pointer;
+}
+.st-selftest-source + .st-selftest-source { border-top: 1px solid var(--y-border); }
+.st-selftest-source:hover { background: var(--y-muted-bg); }
+.st-selftest-source.is-active { background: var(--y-blue-50); }
+.st-selftest-source input { width: 18px; height: 18px; margin: 0; accent-color: var(--y-blue-600); }
+.st-selftest-source span { display: grid; gap: 2px; min-width: 0; }
+.st-selftest-source strong { font-size: 14.5px; color: var(--y-navy-900); }
+.st-selftest-source small,
+.st-selftest-history small { font-size: 13px; color: var(--y-text-muted); }
+.st-selftest-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.st-selftest-error { margin: 0; font-size: 13.5px; font-weight: 650; color: var(--y-danger); }
+
+.st-selftest-history { display: grid; margin: 0; padding: 0; list-style: none; }
+.st-selftest-history li + li { border-top: 1px solid var(--y-border); }
+.st-selftest-history a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 4px;
+  color: inherit;
+  text-decoration: none;
+}
+.st-selftest-history a:hover strong { color: var(--y-blue-600); }
+.st-selftest-history span { display: grid; gap: 2px; min-width: 0; }
+.st-selftest-history strong { overflow: hidden; font-size: 14.5px; color: var(--y-navy-900); text-overflow: ellipsis; white-space: nowrap; }
+.st-selftest-history b { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.st-selftest-history b.is-good { color: var(--y-teal-700); }
+.st-selftest-history b.is-low { color: var(--y-warning, #c27c0e); }
+.st-selftest-history em { flex: 0 0 auto; font-size: 13px; font-style: normal; font-weight: 650; color: var(--y-text-muted); }
+
+.st-selftest-run { max-width: 860px; }
+.st-selftest-progress { display: grid; gap: 8px; font-size: 13px; font-weight: 650; color: var(--y-text-muted); }
+.st-selftest-card h1 { font-size: clamp(22px, 3.6vw, 32px); }
+.st-exam-option:disabled { cursor: default; transform: none; }
+.st-exam-option.is-right { border-color: var(--y-teal-700); background: var(--y-teal-100); }
+.st-exam-option.is-right kbd { background: var(--y-teal-700); color: #fff; }
+.st-exam-option.is-wrong { border-color: var(--y-danger); background: var(--y-danger-bg); }
+.st-exam-option.is-wrong kbd { background: var(--y-danger); color: #fff; }
+.st-exam-typing textarea {
+  width: 100%;
+  padding: 14px 18px;
+  border: 1.5px solid var(--y-border-strong);
+  border-radius: 16px;
+  background: var(--y-surface);
+  font: 500 16px/1.5 var(--y-font);
+  color: var(--y-navy-900);
+  resize: vertical;
+}
+.st-exam-typing textarea:focus { outline: none; border-color: var(--y-blue-600); box-shadow: var(--y-focus); }
+.st-selftest-given {
+  margin: 0;
+  padding: 14px 18px;
+  border: 1px solid var(--y-border);
+  border-radius: 16px;
+  font-size: 16px;
+  color: var(--y-navy-900);
+}
+.st-selftest-verdict { display: grid; gap: 6px; padding: 16px 18px; border-radius: 16px; }
+.st-selftest-verdict.is-right { background: var(--y-teal-100); }
+.st-selftest-verdict.is-wrong { background: var(--y-danger-bg); }
+.st-selftest-verdict strong { font-size: 16px; font-weight: 800; }
+.st-selftest-verdict.is-right strong { color: var(--y-teal-700); }
+.st-selftest-verdict.is-wrong strong { color: var(--y-danger); }
+.st-selftest-verdict p { margin: 0; font-size: 15px; color: var(--y-navy-900); white-space: pre-line; }
+.st-selftest-verdict small { font-size: 13.5px; color: var(--y-text-muted); }
+.st-selftest-review li.is-correct .st-review-num { background: var(--y-teal-100); color: var(--y-teal-700); }
+.st-selftest-comment { margin: 0; font-size: 14px; color: var(--y-navy-900); white-space: pre-line; }
+.st-selftest-review .st-review-body dl { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }

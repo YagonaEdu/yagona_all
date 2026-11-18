@@ -220,3 +220,41 @@ export function uploadMyPhoto(file) {
 export function deleteMyPhoto() {
   return api.del("/me/photo", { tenant: false });
 }
+
+/* ── Self-tests («Проверь себя»): practice quizzes the student builds from a word list or a material ── */
+
+// The AI writes the questions and checks free answers: slower than ordinary calls.
+const SELF_TEST_AI_TIMEOUT = 120000;
+
+export function getSelfTestSources() {
+  return api.get("/self-tests/sources");
+}
+
+export async function listSelfTests() {
+  const data = await api.get(`/self-tests${query({ page_size: 30 })}`);
+  return data?.results || data || [];
+}
+
+export function createSelfTest({ source, sourceId, kind, count, language }) {
+  return api.post(
+    "/self-tests",
+    { source, source_id: sourceId, kind, count, language },
+    { timeout: SELF_TEST_AI_TIMEOUT },
+  );
+}
+
+export function getSelfTest(id) {
+  return api.get(`/self-tests/${id}`);
+}
+
+export function answerSelfTest(testId, questionId, answer, language) {
+  return api.put(
+    `/self-tests/${testId}/answers/${questionId}`,
+    { given_answer: answer, language },
+    { timeout: SELF_TEST_AI_TIMEOUT },
+  );
+}
+
+export function finishSelfTest(id) {
+  return api.post(`/self-tests/${id}/finish`);
+}

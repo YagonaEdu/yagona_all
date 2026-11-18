@@ -43,6 +43,8 @@ export const StudentVocabWordsPage = lazy(() => import("@/pages/student/VocabWor
 export const StudentVocabPracticePage = lazy(() => import("@/pages/student/VocabPracticePage"));
 export const StudentExamPage = lazy(() => import("@/pages/student/ExamPage"));
 export const StudentExamResultPage = lazy(() => import("@/pages/student/ExamResultPage"));
+export const StudentSelfTestsPage = lazy(() => import("@/pages/student/SelfTestsPage"));
+export const StudentSelfTestRunPage = lazy(() => import("@/pages/student/SelfTestRunPage"));
 export const StudentMaterialsPage = lazy(() => import("@/pages/student/MaterialsPage"));
 export const StudentNotificationsPage = lazy(() => import("@/pages/student/NotificationsPage"));
 export const StudentMathPage = lazy(() => import("@/pages/student/math/MathHomePage"));

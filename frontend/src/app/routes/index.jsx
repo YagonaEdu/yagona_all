@@ -56,6 +56,8 @@ const STUDENT_ROUTES = [
   { path: "vocab/lists/:id", page: P.StudentVocabWordsPage },
   { path: "vocab/practice", page: P.StudentVocabPracticePage },
   { path: "vocab/result/:attemptId", page: P.StudentExamResultPage },
+  { path: "self-tests", page: P.StudentSelfTestsPage },
+  { path: "self-tests/:id", page: P.StudentSelfTestRunPage },
   { path: "materials", page: P.StudentMaterialsPage },
   { path: "notifications", page: P.StudentNotificationsPage },
   { path: "tutor", page: P.StudentTutorPage },
