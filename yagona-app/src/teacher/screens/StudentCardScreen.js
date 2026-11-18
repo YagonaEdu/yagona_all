@@ -29,6 +29,7 @@ export default function StudentCardScreen({ navigation, route }) {
   const [works, setWorks] = useState(null);
   const [guardian, setGuardian] = useState(undefined);
   const [invoices, setInvoices] = useState(undefined);
+  const [selfTests, setSelfTests] = useState(null);
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
@@ -44,6 +45,11 @@ export default function StudentCardScreen({ navigation, route }) {
         if (!cancelled) setGuardian(g);
       })
       .catch(() => !cancelled && setGuardian(null));
+    // Self-tests the student took on their own (the teacher sees their scores).
+    api
+      .get(`/self-tests?student=${id}&page_size=20`)
+      .then((data) => !cancelled && setSelfTests(data?.results || []))
+      .catch(() => !cancelled && setSelfTests([]));
     // Invoices of the teacher's own students (the server allows reading them).
     getAll(`/invoices?student=${id}`)
       .then((rows) => !cancelled && setInvoices(rows))
@@ -210,6 +216,36 @@ export default function StudentCardScreen({ navigation, route }) {
                     </View>
                     <Pill label={w.max_score ? `${w.score ?? "—"}/${w.max_score}` : t("t_accepted")} tone={tone} dot={false} />
                   </Pressable>
+                );
+              })}
+            </Card>
+          ) : null}
+
+          <Caption title={t("t_selfTests")} />
+          {!selfTests ? <Skeleton height={80} /> : null}
+          {selfTests && !selfTests.length ? <EmptyState icon="sparkles-outline" title={t("t_noSelfTests")} /> : null}
+          {selfTests?.length ? (
+            <Card style={styles.list}>
+              {selfTests.map((s, i) => {
+                const done = s.status === "finished";
+                const p = s.score_percent ?? 0;
+                const tone = !done ? "gray" : p >= 80 ? "teal" : p >= 60 ? "amber" : "red";
+                return (
+                  <View key={s.id} style={[styles.row, i < selfTests.length - 1 && styles.rowLine]}>
+                    <View style={styles.flex}>
+                      <Text style={styles.rowTitle} numberOfLines={1}>
+                        {s.source_title}
+                      </Text>
+                      <Text style={styles.sub} numberOfLines={1}>
+                        {[t(`t_stKind_${s.kind}`), formatDayMonth(new Date(s.created_at), language)].join(" · ")}
+                      </Text>
+                    </View>
+                    <Pill
+                      label={done ? `${p}%` : t("t_selfTestOpen", { answered: s.answered_count ?? 0, total: s.total })}
+                      tone={tone}
+                      dot={false}
+                    />
+                  </View>
                 );
               })}
             </Card>

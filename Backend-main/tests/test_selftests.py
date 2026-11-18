@@ -315,6 +315,10 @@ def test_who_sees_the_results(tenant, setup):
     rows = teacher.get("/api/v1/self-tests").json()["results"]
     assert [row["student_name"] for row in rows] == ["Me"]
     assert teacher.get(f"/api/v1/self-tests/{test['id']}").status_code == 200
+    # The student card asks for one student's tests.
+    mine = teacher.get(f"/api/v1/self-tests?student={setup.me.id}").json()["results"]
+    assert [row["id"] for row in mine] == [test["id"]]
+    assert teacher.get(f"/api/v1/self-tests?student={setup.other.id}").json()["results"] == []
     created = _create(teacher, source="vocab", source_id=str(setup.vocab.id), kind="words", count=5)
     assert created.status_code == 403
 

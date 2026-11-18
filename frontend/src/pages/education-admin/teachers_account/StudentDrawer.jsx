@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { CloseButton } from "@/components/ui";
+import { api } from "@/services/api/client";
 import { formatDate, formatUzPhone, money } from "@/utils/format";
 import { t, translated } from "@/i18n";
 import {
@@ -381,6 +382,8 @@ export default function StudentDrawer({
             )}
           </section>
         ) : null}
+
+        {subTab === "results" ? <SelfTestsCard studentId={student.id} /> : null}
       </div>
     </div>
   );
@@ -400,6 +403,56 @@ export default function StudentDrawer({
       </aside>
     </div>,
     document.body,
+  );
+}
+
+/* Practice tests the student took on their own («Проверь себя»): kind, date and score. */
+function SelfTestsCard({ studentId }) {
+  const [rows, setRows] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    setRows(null);
+    api
+      .get(`/self-tests?student=${encodeURIComponent(studentId)}&page_size=20`)
+      .then((data) => alive && setRows(data?.results || data || []))
+      .catch(() => alive && setRows([]));
+    return () => {
+      alive = false;
+    };
+  }, [studentId]);
+
+  return (
+    <section className="tg-student-card">
+      <div className="tg-student-card-head">
+        <h4>{t("tSd.selfTests")}</h4>
+        <span className="tg-muted">{t("tSd.selfTestsHint")}</span>
+      </div>
+      {rows === null ? <p className="tg-muted">…</p> : null}
+      {rows && !rows.length ? <p className="tg-muted">{t("tSd.noSelfTests")}</p> : null}
+      {rows?.length ? (
+        <ul className="tg-student-rows">
+          {rows.map((row) => {
+            const done = row.status === "finished";
+            const score = row.score_percent ?? 0;
+            const pill = !done ? "tg-pill-blue" : score >= 70 ? "tg-pill-green" : "tg-pill-warn";
+            return (
+              <li key={row.id}>
+                <div>
+                  <strong>{row.source_title}</strong>
+                  <p className="tg-muted">
+                    {t(`tSd.stKind_${row.kind}`)} · {formatDate(row.created_at)}
+                  </p>
+                </div>
+                <span className={`tg-pill ${pill}`}>
+                  {done ? `${score}%` : t("tSd.selfTestOpen", { answered: row.answered_count ?? 0, total: row.total })}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </section>
   );
 }
 
