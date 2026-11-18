@@ -244,17 +244,28 @@ export function StudyProvider({ children }) {
         };
       })
       .filter((item) => item.name);
-    // Word tests from the vocab app. Taking them in the phone comes later, so
-    // `questions` stays empty and the screen shows the info only.
+    // Word tests from the vocab app, taken on the server (ExamScreen: start →
+    // answers → finish). `questions` stays empty: the server hands them out
+    // per attempt and never sends the right answers before the end.
     const realExams = vocabExams.items.map((item) => ({
       id: item.id,
+      live: true,
       title: item.title,
       courseName: item.course_name || item.list_title || "",
       questionsCount: item.questions_count || item.word_count || 0,
       durationMin: item.time_limit_sec ? Math.round(item.time_limit_sec / 60) : 0,
       dueAt: item.closes_at ? new Date(item.closes_at) : null,
+      opensAt: item.opens_at ? new Date(item.opens_at) : null,
       status: item.passed || (item.attempts_used && !item.can_start) ? "done" : "upcoming",
       score: item.best_score ?? null,
+      state: item.state || "open",
+      canStart: Boolean(item.can_start),
+      inProgressAttempt: item.in_progress_attempt || null,
+      attemptsAllowed: item.attempts_allowed ?? null,
+      attemptsUsed: item.attempts_used ?? 0,
+      passScore: item.pass_score ?? 70,
+      passed: item.passed ?? null,
+      lastAttempt: item.last_attempt || null,
       questions: [],
     }));
 
