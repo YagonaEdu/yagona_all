@@ -31,12 +31,12 @@ class AIServiceError(APIException):
 
 
 AI_DISABLED = providers.AIError(
-    "Bu o‘quv markazi uchun AI o‘chirilgan. Administratorga murojaat qiling.",
+    "AI limiti tugadi! O‘quv markazingiz administratoriga yozing.",
     code="ai_disabled",
     status_code=403,
 )
 AI_LIMIT_REACHED = providers.AIError(
-    "Bu oy uchun AI limiti tugadi. Administratorga murojaat qiling.",
+    "AI limiti tugadi! O‘quv markazingiz administratoriga yozing.",
     code="ai_limit_reached",
     status_code=403,
 )

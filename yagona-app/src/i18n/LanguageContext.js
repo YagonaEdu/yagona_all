@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { setApiLanguage } from "../api";
 import { translations } from "./translations";
 
 const KEY = "yagona.language";
@@ -28,6 +29,10 @@ export function LanguageProvider({ children }) {
     await AsyncStorage.setItem(KEY, code);
     setLanguageState(code);
   }, []);
+
+  useEffect(() => {
+    if (language) setApiLanguage(language);
+  }, [language]);
 
   const t = useCallback(
     (key, vars) => {

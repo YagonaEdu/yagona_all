@@ -42,8 +42,22 @@ export class ApiError extends Error {
   }
 }
 
+// AI closed for the centre (turned off or the monthly limit spent): one message in the user's language.
+const AI_LIMIT_TEXT = {
+  ru: "Лимит AI исчерпан! Напишите администратору вашего учебного центра.",
+  uz: "AI limiti tugadi! O‘quv markazingiz administratoriga yozing.",
+  en: "AI limit reached! Write to your learning centre's administrator.",
+};
+let apiLanguage = "ru";
+
+/** Called by LanguageProvider so server errors can be shown in the chosen language. */
+export function setApiLanguage(code) {
+  if (AI_LIMIT_TEXT[code]) apiLanguage = code;
+}
+
 function formatMessage(status, payload) {
   if (!payload) return `Ошибка ${status}`;
+  if (payload.code === "ai_disabled" || payload.code === "ai_limit_reached") return AI_LIMIT_TEXT[apiLanguage];
   if (payload.message) return String(payload.message);
   const details = flattenDetails(payload.details);
   if (details) return details;
