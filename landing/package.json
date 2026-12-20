@@ -1,0 +1,13 @@
+{
+  "name": "yagona-landing",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Yagona landing page: static HTML + CSS + JS, no dependencies.",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "npx serve ."
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

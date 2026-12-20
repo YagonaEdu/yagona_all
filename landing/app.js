@@ -195,8 +195,8 @@
   } catch (e) {
     saved = null;
   }
-  var browser = (navigator.language || "uz").slice(0, 2).toLowerCase();
-  setLang(saved || (browser === "ru" || browser === "en" ? browser : "uz"));
+  /* по умолчанию узбекский; язык браузера не учитываем, только выбор самого посетителя */
+  setLang(saved || "uz");
 
   /* ---------- tabs: each tablist on its own (arrow keys move between tabs) ---------- */
   Array.prototype.forEach.call(document.querySelectorAll('[role="tablist"]'), function (list) {
@@ -242,6 +242,18 @@
     a.addEventListener("click", function () {
       links.classList.remove("is-open");
       burger.setAttribute("aria-expanded", "false");
+    });
+  });
+
+  /* логотип: плавно наверх (шапка липкая, поэтому #top сам не прокручивает) */
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  Array.prototype.forEach.call(document.querySelectorAll(".brand"), function (a) {
+    a.addEventListener("click", function (e) {
+      e.preventDefault();
+      links.classList.remove("is-open");
+      burger.setAttribute("aria-expanded", "false");
+      window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+      if (location.hash) history.replaceState(null, "", location.pathname + location.search);
     });
   });
 
