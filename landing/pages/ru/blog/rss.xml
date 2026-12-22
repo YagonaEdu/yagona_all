@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>Блог Yagona — Yagona</title>
+    <link>https://yagona.app/ru/blog/</link>
+    <description>Как устроена операционка учебного центра: разборы, инструкции и опыт внедрения.</description>
+    <language>ru</language>
+    <atom:link href="https://yagona.app/ru/blog/rss.xml" rel="self" type="application/rss+xml" />
+    <lastBuildDate>Wed, 26 Aug 2026 00:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Как перевести учебный центр с Excel на CRM за неделю</title>
+      <link>https://yagona.app/ru/blog/s-excel-na-crm-za-nedelyu/</link>
+      <guid isPermaLink="true">https://yagona.app/ru/blog/s-excel-na-crm-za-nedelyu/</guid>
+      <pubDate>Wed, 26 Aug 2026 00:00:00 GMT</pubDate>
+      <dc:creator>Команда Yagona</dc:creator>
+      <description>Пошаговый план перехода: что переносить, что бросить, как не потерять оплаты и в какой момент подключать преподавателей.</description>
+      <category>операционка центра</category>
+      <category>Excel</category>
+      <category>внедрение</category>
+    </item>
+  </channel>
+</rss>

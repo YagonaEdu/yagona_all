@@ -15,6 +15,9 @@ const LANGS = {
   en: { locale: "en_US", og: "og-en.jpg" },
 };
 const FILES = ["styles.css", "mark.css", "mark.js", "app.js", "demo.js", "motion.js", "404.html", "manifest.webmanifest", "assets"];
+// Страницы прежнего сайта (политика, оферта, блог, обновления): копируются как есть, адреса те же
+const OLD_PAGES = "pages";
+const OLD_IN_SITEMAP = ["ru/blog/", "ru/blog/s-excel-na-crm-za-nedelyu/", "uz/blog/", "ru/updates/", "uz/updates/"];
 
 function fail(message) {
   console.error(message);
@@ -121,6 +124,7 @@ function page(lang, base) {
     .replace(/<!-- seo:.*-->/, () => head)
     .replace(/<html lang="\w+">/, `<html lang="${lang}" data-ready data-base="${base}">`)
     .replace(/<a href="\?lang=(\w+)"([^>]*?)( aria-current="page")?>/g, (_, l, rest) => `<a href="${base}${l}/"${rest}${l === lang ? ' aria-current="page"' : ""}>`);
+  html = html.replace(/href="https:\/\/yagona\.app\/uz\/(privacy|offer)\/"/g, (_, name) => `href="${base}${lang}/${name}/"`);
   // the page sits one folder deeper: paths to files get "../"
   return html
     .replace(/((?:src|href)=")(assets\/|[\w-]+\.(?:css|js)")/g, (_, attr, path) => attr + base + path)
@@ -134,8 +138,10 @@ for (const f of FILES) {
   cpSync(f, `${OUT}/${f}`, { recursive: true, filter: (src) => !/screens[\\/].*\.png$|yagona-mark\.png$/.test(src) });
 }
 cpSync("assets/favicon.ico", `${OUT}/favicon.ico`);
+cpSync(OLD_PAGES, OUT, { recursive: true });
+for (const path of OLD_IN_SITEMAP) if (!existsSync(`${OUT}/${path}index.html`)) fail(`Нет страницы: ${path}`);
 for (const lang of Object.keys(LANGS)) {
-  mkdirSync(`${OUT}/${lang}`);
+  mkdirSync(`${OUT}/${lang}`, { recursive: true });
   writeFileSync(`${OUT}/${lang}/index.html`, page(lang, "../"));
 }
 // "/" обычно переадресует хостинг (vercel.json); без этого там та же страница с canonical на /uz/
@@ -145,7 +151,7 @@ const today = new Date().toISOString().slice(0, 10);
 const alternates = [...Object.keys(LANGS).map((l) => [l, l]), ["x-default", DEFAULT]].map(([code, l]) => `    <xhtml:link rel="alternate" hreflang="${code}" href="${url(l)}" />`).join("\n");
 writeFileSync(
   `${OUT}/sitemap.xml`,
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${Object.keys(LANGS).map((l) => `  <url>\n    <loc>${url(l)}</loc>\n    <lastmod>${today}</lastmod>\n${alternates}\n  </url>`).join("\n")}\n</urlset>\n`,
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${Object.keys(LANGS).map((l) => `  <url>\n    <loc>${url(l)}</loc>\n    <lastmod>${today}</lastmod>\n${alternates}\n  </url>`).join("\n")}\n${OLD_IN_SITEMAP.map((path) => `  <url>\n    <loc>${SITE}/${path}</loc>\n  </url>`).join("\n")}\n</urlset>\n`,
 );
 writeFileSync(`${OUT}/robots.txt`, `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
 console.log(`Готово: ${Object.keys(LANGS).map((l) => `/${l}/`).join(", ")}, sitemap.xml и robots.txt в ${OUT}/`);
