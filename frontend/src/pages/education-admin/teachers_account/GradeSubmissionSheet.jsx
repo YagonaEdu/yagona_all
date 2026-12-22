@@ -6,6 +6,7 @@ import { activeLanguage, t } from "@/i18n";
 import { submissionStatusLabel } from "./assignmentHelpers";
 import { CheckResult, IconSpark } from "./AICheckPage";
 import { AI_LANGUAGES, aiErrorMessage, createNotebookCheck, formatScore, reviewNotebookCheck } from "./aiApi";
+import { safeHref } from "@/utils/safeUrl";
 
 const IMAGE = /\.(jpe?g|png)$/i;
 const AI_IMAGE = /\.(jpe?g|png|webp)$/i;
@@ -21,18 +22,18 @@ function FilePreview({ file }) {
   return (
     <li className="ta-file">
       {IMAGE.test(name) ? (
-        <a href={file.download_url} target="_blank" rel="noreferrer" className="ta-file-image">
-          <img src={file.download_url} alt={name} loading="lazy" />
+        <a href={safeHref(file.download_url)} target="_blank" rel="noreferrer noopener" className="ta-file-image">
+          <img src={safeHref(file.download_url)} alt={name} loading="lazy" />
         </a>
       ) : null}
       <div className="ta-file-row">
         <span className="ta-file-ext">{(name.split(".").pop() || "").toUpperCase()}</span>
-        <a href={file.download_url} target="_blank" rel="noreferrer">
+        <a href={safeHref(file.download_url)} target="_blank" rel="noreferrer noopener">
           {name}
         </a>
         <span className="tg-muted">{formatBytes(file.size)}</span>
       </div>
-      {AUDIO.test(name) ? <audio controls preload="metadata" src={file.download_url} /> : null}
+      {AUDIO.test(name) ? <audio controls preload="metadata" src={safeHref(file.download_url)} /> : null}
     </li>
   );
 }
@@ -172,7 +173,7 @@ export default function GradeSubmissionSheet({
             )}
             {submission.link ? (
               <p>
-                <a href={submission.link} target="_blank" rel="noreferrer">
+                <a href={safeHref(submission.link)} target="_blank" rel="noreferrer noopener">
                   {submission.link}
                 </a>
               </p>

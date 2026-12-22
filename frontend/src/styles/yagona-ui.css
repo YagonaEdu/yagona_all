@@ -276,3 +276,8 @@ button.ws-lesson:hover { box-shadow: var(--y-shadow-sm); transform: translateY(-
   .ws-day { grid-template-columns: minmax(0, 1fr); }
   .ws-day-head { display: flex; }
 }
+
+/* A lazy page inside a cabinet is still loading. */
+.page-fallback { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 40vh; color: #6b7a9e; font-size: 14px; }
+.page-fallback-spinner { width: 18px; height: 18px; border: 2px solid #dce2ee; border-top-color: #2d6bea; border-radius: 50%; animation: page-fallback-spin 0.7s linear infinite; }
+@keyframes page-fallback-spin { to { transform: rotate(360deg); } }

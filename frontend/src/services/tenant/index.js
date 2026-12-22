@@ -1,11 +1,11 @@
 import { APP_MODES } from "@/constants";
 import { t } from "@/i18n";
 import { api, getSession, setSession } from "@/services/api/client";
-import { results } from "@/utils/format";
+import { buildQuery, getList } from "@/services/api/paginate";
 
 export async function listPlatformPlans(params = "") {
   const query = params ? `?${params}` : "?page_size=100";
-  return results(await api.get(`/platform/plans${query}`, { tenant: false }));
+  return getList(`/platform/plans${query}`, { tenant: false });
 }
 
 export async function createPlatformPlan(payload) {
@@ -18,7 +18,7 @@ export async function updatePlatformPlan(id, payload) {
 
 export async function listPlatformTenants(params = "") {
   const query = params ? `?${params}` : "?page_size=100";
-  return results(await api.get(`/platform/tenants${query}`, { tenant: false }));
+  return getList(`/platform/tenants${query}`, { tenant: false });
 }
 
 export async function getPlatformTenant(id) {
@@ -45,7 +45,17 @@ export async function updatePlatformAIAccess(id, payload) {
 
 export async function listPlatformStudents(params = "") {
   const query = params ? `?${params}` : "?page_size=100";
-  return results(await api.get(`/platform/students${query}`, { tenant: false }));
+  return getList(`/platform/students${query}`, { tenant: false });
+}
+
+/** One page: { count, next, results }. The register is too long to load whole. */
+export async function pagePlatformStudents(params) {
+  return api.get(`/platform/students${buildQuery(params)}`, { tenant: false });
+}
+
+/** Journal of the platform admins, newest first: { count, next, results }. */
+export async function listPlatformAudit(params = {}) {
+  return api.get(`/platform/audit${buildQuery(params)}`, { tenant: false });
 }
 
 export async function platformStudentsSummary(tenantId = "") {

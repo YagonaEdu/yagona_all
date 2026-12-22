@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { Banner, Badge, Button, DataTable, PageHeader, StatCard } from "@/components/ui";
-import { CYCLE_LABELS, LICENSE_LABELS, PLAN_LABELS } from "@/constants";
+import { Banner, Badge, Button, DataTable, PageHeader } from "@/components/ui";
+import { CYCLE_LABELS, LICENSE_LABELS } from "@/constants";
 import { listPlatformPlans, listPlatformTenants } from "@/services/tenant";
 import { formatDate, money } from "@/utils/format";
-import { LoadingState, pending } from "./saUi";
+import { countByStatus, monthlyRevenue, planName as planTitle } from "./platform";
+import { Figures, LoadingState } from "./saUi";
 
 export default function WalletPage() {
   const [tenants, setTenants] = useState([]);
@@ -32,23 +32,17 @@ export default function WalletPage() {
     load();
   }, []);
 
-  const mrr = useMemo(
-    () => tenants.reduce((sum, row) => sum + Number(row.monthly_price || 0), 0),
-    [tenants],
-  );
-  const paidMrr = useMemo(
-    () =>
-      tenants
-        .filter((row) => row.license_status === "active")
-        .reduce((sum, row) => sum + Number(row.monthly_price || 0), 0),
-    [tenants],
-  );
-  const atRisk = tenants.filter(
-    (row) => row.license_status === "expired" || row.license_status === "suspended",
-  ).length;
+  const paidMrr = monthlyRevenue(tenants);
+  const counts = countByStatus(tenants);
+  const trialMrr = tenants
+    .filter((row) => row.license_status === "trial")
+    .reduce((sum, row) => sum + Number(row.monthly_price || 0), 0);
+  const lostMrr = tenants
+    .filter((row) => row.license_status === "expired" || row.license_status === "suspended")
+    .reduce((sum, row) => sum + Number(row.monthly_price || 0), 0);
 
   function planName(code) {
-    return plans.find((item) => item.code === code)?.name || PLAN_LABELS[code] || code;
+    return planTitle(code, plans);
   }
 
   const rows = useMemo(
@@ -72,22 +66,14 @@ export default function WalletPage() {
         {
           name: "Сводка",
           rows: [
-            { metric: "MRR всего", value: mrr },
-            { metric: "MRR оплаченных", value: paidMrr },
+            { metric: "Выручка в месяц (оплаченные)", value: paidMrr },
+            { metric: "Цена пробных центров", value: trialMrr },
+            { metric: "Цена истёкших и отключённых", value: lostMrr },
             { metric: "Центров", value: tenants.length },
-            { metric: "Риск (истекло/отключено)", value: atRisk },
-            {
-              metric: "Оплачено центров",
-              value: tenants.filter((row) => row.license_status === "active").length,
-            },
-            {
-              metric: "Пробных",
-              value: tenants.filter((row) => row.license_status === "trial").length,
-            },
-            {
-              metric: "Истекших",
-              value: tenants.filter((row) => row.license_status === "expired").length,
-            },
+            { metric: "Оплачено центров", value: counts.active },
+            { metric: "Пробных", value: counts.trial },
+            { metric: "Истекших", value: counts.expired },
+            { metric: "Отключённых", value: counts.suspended },
           ],
           columns: [
             { key: "metric", title: "Показатель" },
@@ -167,58 +153,34 @@ export default function WalletPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Биллинг"
         title="Кошелёк"
-        subtitle="Выручка платформы по тарифам учебных центров (MRR)."
+        subtitle="Сколько центры платят в месяц. Считаются только действующие оплаченные лицензии."
         actions={
-          <div className="actions">
-            <Button
-              type="button"
-              className="secondary"
-              busy={exporting}
-              disabled={!rows.length}
-              onClick={exportPayments}
-            >
-              Скачать Excel
-            </Button>
-            <Link className="btn secondary" to="/super/plans">
-              Тарифы
-            </Link>
-            <Link className="btn" to="/super/licenses">
-              Лицензии
-            </Link>
-          </div>
+          <Button
+            className="secondary"
+            busy={exporting}
+            disabled={!rows.length}
+            onClick={exportPayments}
+          >
+            Скачать Excel
+          </Button>
         }
       />
       <Banner>{error}</Banner>
-
-      <div className="grid cols-4" style={{ marginBottom: 16 }}>
-        <StatCard label="MRR всего" value={pending(loading, money(mrr))} hint="сумма всех центров" />
-        <StatCard
-          label="MRR оплаченных"
-          value={pending(loading, money(paidMrr))}
-          hint="только active"
-        />
-        <StatCard label="Центров" value={pending(loading, tenants.length)} />
-        <StatCard label="Риск" value={pending(loading, atRisk)} hint="истекло / отключено" />
-      </div>
-
+      <Figures
+        loading={loading}
+        items={[
+          { label: "Выручка в месяц", value: money(paidMrr), hint: `центров: ${counts.active}` },
+          { label: "Если оплатят пробные", value: money(trialMrr), hint: `центров: ${counts.trial}` },
+          {
+            label: "Не платят",
+            value: money(lostMrr),
+            hint: `истекли: ${counts.expired}, отключены: ${counts.suspended}`,
+            tone: lostMrr ? "danger" : "",
+          },
+        ]}
+      />
       <section className="card">
-        <div className="section-head">
-          <h3>Доход по центрам</h3>
-          <div className="row" style={{ gap: 12, alignItems: "center" }}>
-            <span className="muted">Сортировка по цене / мес</span>
-            <Button
-              type="button"
-              className="secondary compact"
-              busy={exporting}
-              disabled={!rows.length}
-              onClick={exportPayments}
-            >
-              Excel
-            </Button>
-          </div>
-        </div>
         {loading ? (
           <LoadingState />
         ) : (
@@ -238,7 +200,7 @@ export default function WalletPage() {
               },
               {
                 key: "monthly_price",
-                title: "Цена / мес",
+                title: "Цена в месяц",
                 render: (row) => money(row.monthly_price, row.currency || "UZS"),
               },
               {

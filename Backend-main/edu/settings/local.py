@@ -1,6 +1,7 @@
 from .base import *  # noqa: F403
 
 DEBUG = True
+REFRESH_COOKIE_SECURE = False  # plain http on localhost
 ALLOWED_HOSTS = ["*"]
 CELERY_TASK_ALWAYS_EAGER = True
 CORS_ALLOWED_ORIGINS = list(

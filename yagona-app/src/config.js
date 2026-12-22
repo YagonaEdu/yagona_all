@@ -44,5 +44,18 @@ function defaultOrigin() {
   return "http://127.0.0.1:8000";
 }
 
-export const API_ORIGIN = defaultOrigin();
+// A release build talks to the server over https only. Plain http is for the
+// dev LAN fallback (__DEV__) or a build that opts in with EXPO_PUBLIC_ALLOW_HTTP=1.
+function checkedOrigin() {
+  const origin = defaultOrigin();
+  const allowHttp = process.env.EXPO_PUBLIC_ALLOW_HTTP === "1";
+  if (!__DEV__ && !allowHttp && !/^https:\/\//i.test(origin)) {
+    throw new Error(
+      "Yagona: в релизной сборке адрес сервера должен начинаться с https:// (EXPO_PUBLIC_API_URL). Сейчас: " + origin,
+    );
+  }
+  return origin;
+}
+
+export const API_ORIGIN = checkedOrigin();
 export const API_BASE = `${API_ORIGIN}/api/v1`;

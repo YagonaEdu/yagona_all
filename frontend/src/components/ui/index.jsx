@@ -279,7 +279,7 @@ export function DataTable({ columns, rows, empty = t("common.emptyDefault"), onR
                   style={col.align ? { textAlign: col.align } : undefined}
                   onClick={col.stopRowClick ? (event) => event.stopPropagation() : undefined}
                 >
-                  {col.render ? col.render(row) : row[col.key] || "—"}
+                  {col.render ? col.render(row) : row[col.key] === 0 ? 0 : row[col.key] || "—"}
                 </td>
               ))}
             </tr>

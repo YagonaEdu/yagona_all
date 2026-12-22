@@ -462,6 +462,34 @@ export default function StudentsPage() {
     }
   }
 
+  /** Parent cabinet: open (or give a new temporary password) / close the guardian's login. */
+  async function parentAccess(open) {
+    const guardian = selected?.guardian;
+    if (!guardian) return;
+    if (!open && !window.confirm(t("aStu.parentCloseConfirm"))) return;
+    setError("");
+    setInfo("");
+    setBusy(true);
+    try {
+      if (open) {
+        const result = await api.post(`/guardians/${guardian.id}/access`);
+        setInfo(
+          result.temporary_password
+            ? t("aStu.parentAccessOpened", { login: result.login, temporary_password: result.temporary_password })
+            : t("aStu.parentAccessShared", { login: result.login }),
+        );
+      } else {
+        await api.del(`/guardians/${guardian.id}/access`);
+        setInfo(t("aStu.parentAccessClosed"));
+      }
+      await load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const hasFilters = query || groupFilter || statusFilter || paymentFilter;
 
   return (
@@ -986,6 +1014,28 @@ export default function StudentsPage() {
                     </div>
                     {!selected.guardian && !editForm.parent_name && !editForm.parent_phone ? (
                       <p className="muted">{t("aStu.noParentYetEnter")}</p>
+                    ) : null}
+                    {selected.guardian ? (
+                      <div className="parent-access">
+                        <strong>{t("aStu.parentCabinet")}</strong>
+                        <p className="muted">
+                          {selected.guardian.has_access
+                            ? t("aStu.parentCabinetOn", { phone: selected.guardian.phone })
+                            : t("aStu.parentCabinetOff")}
+                        </p>
+                        <div className="row">
+                          <Button type="button" className="secondary" onClick={() => parentAccess(true)} busy={busy}>
+                            {selected.guardian.has_access ? t("aStu.parentNewPassword") : t("aStu.parentOpenAccess")}
+                          </Button>
+                          {selected.guardian.has_access ? (
+                            <Button type="button" className="secondary" onClick={() => parentAccess(false)} busy={busy}>
+                              {t("aStu.parentCloseAccess")}
+                            </Button>
+                          ) : null}
+                        </div>
+                      </div>
+                    ) : editForm.parent_name || editForm.parent_phone ? (
+                      <p className="muted">{t("aStu.parentSaveFirst")}</p>
                     ) : null}
                     <Field label={t("aStu.dateOfBirth")}>
                       <input

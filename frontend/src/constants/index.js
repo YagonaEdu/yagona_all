@@ -4,6 +4,7 @@ export const APP_MODES = {
   SUPER_ADMIN: "yagona_super_admin",
   EDUCATION_ADMIN: "yagona_education_admin",
   STUDENT: "yagona_student",
+  PARENT: "yagona_parent",
 };
 
 export const ROLES = {
@@ -12,6 +13,7 @@ export const ROLES = {
   TEACHER: "teacher",
   ACCOUNTANT: "accountant",
   STUDENT: "student",
+  PARENT: "parent",
 };
 
 export const ROLE_LABELS = translated({
@@ -107,4 +109,5 @@ export const SUPER_ADMIN_NAV = [
   { to: "/super/wallet", label: "Кошелёк", group: "Биллинг" },
   { to: "/super/analytics", label: "Аналитика", group: "Аналитика" },
   { to: "/super/ai", label: "AI", group: "Аналитика" },
+  { to: "/super/security", label: "Безопасность", group: "Система" },
 ];

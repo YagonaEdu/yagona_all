@@ -26,8 +26,13 @@ REST_FRAMEWORK = {  # noqa: F405
         "login_identifier": "10000/min",
         "token_refresh": "10000/min",
         "ai": "30/min",
+        "batch": "10000/min",
+        "sensitive": "10000/min",
     },
 }
+
+# Seed commands refuse to run without DEBUG; the test settings run them on purpose.
+DEMO_SEED_WITHOUT_DEBUG = True
 
 # Tests never reach a real model, whatever a local .env holds.
 AI_PROVIDER = "gemini"

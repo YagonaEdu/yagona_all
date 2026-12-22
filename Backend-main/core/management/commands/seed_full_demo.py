@@ -22,7 +22,7 @@ from notifications.services import queue_notification
 from scheduling.models import Lesson, ScheduleRule
 from scheduling.services import ScheduleConflict, generate_rule_lessons
 from students.models import Guardian, Student, StudentGuardian
-from students.services import provision_student_login
+from students.services import provision_guardian_login, provision_student_login
 from tenants.models import Membership, SalaryRecord, Tenant
 from users.models import User
 
@@ -256,6 +256,7 @@ class Command(BaseCommand):
             self.stdout.write(f"  {spec['name']}: owner@{slug}.example.com / {password}")
         self.stdout.write("")
         self.stdout.write("Student login: phone + center name, e.g. +998711000001Inha Academy")
+        self.stdout.write(f"Parent login: the parent's phone / {password}")
 
     def _seed_center(self, index, spec, per_center, password):
         today = timezone.localdate()
@@ -379,6 +380,7 @@ class Command(BaseCommand):
         self._guardians(tenant, index, students)
         self._leads(tenant, index, stages, tags, groups, owner_m, owner)
         self._student_logins(tenant, students)
+        self._parent_logins(tenant, password)
         lessons = self._schedule(tenant, groups, rooms, teachers, owner, today)
         self._attendance(lessons, owner)
         self._billing(tenant, students, owner, index)
@@ -604,6 +606,14 @@ class Command(BaseCommand):
                     "is_primary": True,
                 },
             )
+
+    def _parent_logins(self, tenant, password):
+        """Every demo parent can open the parent cabinet: login = phone, password = staff's."""
+        for guardian in Guardian.objects.filter(tenant=tenant, user__isnull=True):
+            try:
+                provision_guardian_login(guardian, password)
+            except ValidationError as exc:
+                self.stdout.write(f"  Parent login skipped: {exc}")
 
     def _leads(self, tenant, center_index, stages, tags, groups, owner_m, actor):
         stage_cycle = ["New", "Contacted", "Trial lesson", "Lost", "New"]

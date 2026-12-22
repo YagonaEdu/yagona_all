@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
-import { MARK_SRC } from "@/components/brand";
+import { ENTER_MS } from "@/components/LivingMark";
 import LanguageSwitch from "@/components/layout/LanguageSwitch";
 import { APP_MODES } from "@/constants";
 import { useI18n } from "@/i18n/useI18n";
@@ -11,6 +11,7 @@ import {
   rememberStaffTenant,
   startSession,
 } from "@/services/auth";
+import { takeIdleNotice } from "@/hooks/useIdleLogout";
 import { formatUzPhone, looksLikeEmail, toLoginIdentifier } from "@/utils/format";
 import { educationHomePath } from "@/utils/routes";
 
@@ -21,6 +22,7 @@ const DEMO_ACCOUNTS = [
   { label: "login.demoOwner", identifier: "owner@inha.example.com", password: "StrongPass123" },
   { label: "login.demoTeacher", identifier: "teacher1@inha.example.com", password: "StrongPass123" },
   { label: "login.demoStudent", identifier: "+998711000011", password: "+998711000011Inha Academy" },
+  { label: "login.demoParent", identifier: "+998907004536", password: "StrongPass123" },
 ];
 
 const CENTER_TONES = ["is-blue", "is-amber", "is-teal", "is-violet"];
@@ -63,6 +65,8 @@ function userName(user) {
 
 /** Server texts are Russian only, so known failures get a translated message. */
 function loginErrorKey(err) {
+  if (err?.payload?.code === "otp_invalid") return "login.errorOtpInvalid";
+  if (err?.payload?.code === "otp_locked") return "login.errorOtpLocked";
   if (err?.code === "no_membership") return "login.errorNoAccess";
   if (err?.payload?.code === "authentication_failed" || err?.status === 401) return "login.errorCredentials";
   if (err instanceof TypeError || err?.payload?.code === "network") return "login.errorNetwork";
@@ -174,7 +178,7 @@ function CenterPicker({ auth, onPick, onBack }) {
 export default function LoginPage() {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
-  const { setHero } = useOutletContext() || {};
+  const { setHero, setMood } = useOutletContext() || {};
   const [identifier, setIdentifier] = useState(() => displayIdentifier(readLastLogin()));
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -184,6 +188,34 @@ export default function LoginPage() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const [pendingAuth, setPendingAuth] = useState(null);
+  // null until the server asks for the second step (platform admins with 2FA).
+  const [otp, setOtp] = useState(null);
+  const [idleNotice] = useState(takeIdleNotice);
+  // Which field is being typed in: the mark on the left reacts to it.
+  const [focus, setFocus] = useState("");
+  const [refused, setRefused] = useState(false);
+
+  useEffect(() => {
+    if (!refused) return undefined;
+    const timer = window.setTimeout(() => setRefused(false), 700);
+    return () => window.clearTimeout(timer);
+  }, [refused]);
+
+  const typing = pendingAuth ? "" : focus;
+  const [entering, setEntering] = useState(false);
+  useEffect(() => {
+    if (entering) setMood?.("enter");
+    else if (refused) setMood?.("no");
+    else if (typing === "password") setMood?.(showPassword ? "" : "cover");
+    else setMood?.(typing ? "look" : "");
+  }, [entering, refused, typing, showPassword, setMood]);
+
+  /** Let the mark open the way before the cabinet replaces this page. */
+  function letIn() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return Promise.resolve();
+    setEntering(true);
+    return new Promise((resolve) => window.setTimeout(resolve, ENTER_MS));
+  }
 
   useEffect(() => {
     if (!setHero) return;
@@ -214,6 +246,7 @@ export default function LoginPage() {
   function open(result) {
     if (result.mode === APP_MODES.SUPER_ADMIN) navigate("/super", { replace: true });
     else if (result.mode === APP_MODES.STUDENT) navigate("/student", { replace: true });
+    else if (result.mode === APP_MODES.PARENT) navigate("/parent", { replace: true });
     else navigate(educationHomePath(result.membership?.tenant_slug), { replace: true });
   }
 
@@ -223,15 +256,22 @@ export default function LoginPage() {
     if (!validate()) return;
     setBusy(true);
     try {
-      const auth = await authenticate(toLoginIdentifier(identifier), password);
+      const auth = await authenticate(toLoginIdentifier(identifier), password, otp?.trim());
       writeLastLogin(remember ? toLoginIdentifier(identifier) : "");
       if (needsCenterChoice(auth)) {
         setPendingAuth(auth);
       } else {
+        await letIn();
         open(startSession(auth));
       }
     } catch (err) {
+      if (err?.payload?.code === "otp_required") {
+        setOtp("");
+        return;
+      }
+      if (otp !== null) setOtp("");
       setError(loginErrorKey(err) || err.message);
+      setRefused(true);
     } finally {
       setBusy(false);
     }
@@ -241,8 +281,9 @@ export default function LoginPage() {
     return (
       <CenterPicker
         auth={pendingAuth}
-        onPick={(membership, rememberChoice) => {
+        onPick={async (membership, rememberChoice) => {
           rememberStaffTenant(rememberChoice ? membership.tenant_id : "");
+          await letIn();
           open(startSession(pendingAuth, membership));
         }}
         onBack={() => {
@@ -254,6 +295,64 @@ export default function LoginPage() {
     );
   }
 
+  if (otp !== null) {
+    return (
+      <div className="lg-page">
+        <div className="lg-topbar">
+          <button
+            type="button"
+            className="lg-back"
+            onClick={() => {
+              setOtp(null);
+              setPassword("");
+              setError("");
+            }}
+          >
+            <img src="/login/ic-back.svg" width="16" height="16" alt="" />
+            {t("login.otpBack")}
+          </button>
+          <LanguageSwitch variant="panel" />
+        </div>
+        <div className="lg-body">
+          <h2 className="lg-title">{t("login.otpTitle")}</h2>
+          <p className="lg-lead">{t("login.otpLead")}</p>
+          <form className="lg-form" onSubmit={submit} noValidate>
+            {error ? (
+              <div className="lg-alert" role="alert">
+                {error.startsWith("login.") ? t(error) : error}
+              </div>
+            ) : null}
+            <div className="lg-field">
+              <label htmlFor="lg-otp">{t("login.otpLabel")}</label>
+              <div className="lg-input">
+                <img src="/login/ic-lock-field.svg" width="18" height="18" alt="" />
+                <input
+                  id="lg-otp"
+                  name="otp"
+                  value={otp}
+                  onChange={(event) => setOtp(event.target.value)}
+                  autoComplete="one-time-code"
+                  autoCapitalize="characters"
+                  spellCheck="false"
+                  maxLength={16}
+                  autoFocus
+                  disabled={busy}
+                />
+              </div>
+            </div>
+            <button type="submit" className="lg-submit" disabled={busy || otp.trim().length < 6}>
+              {busy ? <span className="lg-spinner" aria-hidden="true" /> : null}
+              {busy ? t("login.submitting") : t("login.submit")}
+            </button>
+          </form>
+        </div>
+        <footer className="lg-foot">
+          <span>© {new Date().getFullYear()} Yagona App</span>
+        </footer>
+      </div>
+    );
+  }
+
   return (
     <div className="lg-page">
       <div className="lg-topbar is-end">
@@ -261,14 +360,11 @@ export default function LoginPage() {
       </div>
 
       <div className="lg-body">
-        <span className="lg-logo-tile" aria-hidden="true">
-          {/* The real Yagona mark (not the simplified line drawing). */}
-          <img src={MARK_SRC} width="52" height="52" alt="" draggable="false" />
-        </span>
-        <h2 className="lg-title">{t("login.title")}</h2>
+        <h1 className="lg-title">{t("login.title")}</h1>
         <p className="lg-lead">{t("login.lead")}</p>
 
         <form className="lg-form" onSubmit={submit} noValidate>
+          {idleNotice && !error ? <p className="lg-hint">{t("login.idleSignedOut")}</p> : null}
           {error ? (
             <div className="lg-alert" role="alert">
               {error.startsWith("login.") ? t(error) : error}
@@ -284,6 +380,10 @@ export default function LoginPage() {
                 name="identifier"
                 value={identifier}
                 onChange={(event) => onIdentifierChange(event.target.value)}
+                onFocus={() => setFocus("identifier")}
+                onBlur={() => setFocus("")}
+                autoCapitalize="none"
+                spellCheck="false"
                 autoComplete="username"
                 placeholder="+998 90 123 45 67"
                 disabled={busy}
@@ -321,6 +421,8 @@ export default function LoginPage() {
                   setPassword(event.target.value);
                   setFieldErrors((prev) => ({ ...prev, password: "" }));
                 }}
+                onFocus={() => setFocus("password")}
+                onBlur={() => setFocus("")}
                 autoComplete="current-password"
                 placeholder={t("login.passwordPlaceholder")}
                 disabled={busy}
@@ -330,6 +432,7 @@ export default function LoginPage() {
               <button
                 type="button"
                 className={`lg-eye${showPassword ? " is-on" : ""}`}
+                onMouseDown={(event) => event.preventDefault() /* keep typing where you were */}
                 onClick={() => setShowPassword((value) => !value)}
                 aria-label={t(showPassword ? "login.hidePassword" : "login.showPassword")}
                 aria-pressed={showPassword}
@@ -358,10 +461,7 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div className="lg-note">
-          <img src="/login/ic-shield-note.svg" width="20" height="20" alt="" />
-          <p>{t("login.note")}</p>
-        </div>
+        <p className="lg-note">{t("login.note")}</p>
 
         {import.meta.env.DEV ? (
           <p className="lg-demo">
@@ -389,7 +489,6 @@ export default function LoginPage() {
 
       <footer className="lg-foot">
         <span>© {new Date().getFullYear()} Yagona App</span>
-        <span>{t("login.footNote")}</span>
       </footer>
     </div>
   );

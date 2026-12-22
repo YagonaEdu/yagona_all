@@ -1,10 +1,35 @@
 from types import SimpleNamespace
 
+from django.core.cache import cache
 from rest_framework.exceptions import NotFound, ValidationError
-from rest_framework.permissions import BasePermission
+from rest_framework.permissions import SAFE_METHODS, BasePermission
 
 from core.exceptions import FeatureNotEnabled
 from tenants.entitlements import enforce_tenant_license_access, tenant_has_feature
+
+VISIT_LOG_SECONDS = 30 * 60
+
+
+def _log_platform_visit(request):
+    """A platform admin inside a centre leaves a trace: one line per visit, one per change."""
+    from audit.models import record_platform
+
+    if getattr(request, "_platform_visit_logged", False):
+        return
+    request._platform_visit_logged = True
+    key = f"platform-visit:{request.user.pk}:{request.tenant.pk}"
+    if cache.add(key, 1, VISIT_LOG_SECONDS):
+        record_platform(
+            actor=request.user, action="center.open", request=request, tenant=request.tenant
+        )
+    if request.method not in SAFE_METHODS:
+        record_platform(
+            actor=request.user,
+            action="center.change",
+            request=request,
+            tenant=request.tenant,
+            changes={"method": request.method, "path": request.path[:200]},
+        )
 
 
 class TenantMemberPermission(BasePermission):
@@ -20,6 +45,8 @@ class TenantMemberPermission(BasePermission):
         membership = Membership.objects.filter(
             tenant=request.tenant, user=request.user, is_active=True
         ).first()
+        if request.user.is_superuser:
+            _log_platform_visit(request)
         if membership is None and request.user.is_superuser:
             request.membership = SimpleNamespace(
                 id=None,
@@ -32,6 +59,10 @@ class TenantMemberPermission(BasePermission):
         if membership is None:
             raise NotFound("Tenant not found.")
         request.membership = membership
+        # Parents reach only the parent cabinet API (views marked parent_allowed): every other
+        # tenant view was written for staff and students and does not scope rows to a family.
+        if membership.role == Membership.Role.PARENT and not getattr(view, "parent_allowed", False):
+            return False
         role_permissions = getattr(view, "role_permissions", {})
         allowed_roles = role_permissions.get(getattr(view, "action", None)) or getattr(
             view, "allowed_roles", None

@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   Banner,
   Badge,
   Button,
   DataTable,
   Field,
-  FiltersBar,
   PageHeader,
-  StatCard,
   TextAction,
 } from "@/components/ui";
 import { STUDENT_STATUS_LABELS } from "@/constants";
@@ -16,11 +14,13 @@ import {
   enterEducationCenter,
   listPlatformStudents,
   listPlatformTenants,
+  pagePlatformStudents,
   platformStudentsSummary,
 } from "@/services/tenant";
-import { formatDate } from "@/utils/format";
+import { buildQuery } from "@/services/api/paginate";
+import { formatDate, pluralRu } from "@/utils/format";
 import { educationHomePath } from "@/utils/routes";
-import { LoadingState, pending } from "./saUi";
+import { Figures, LoadingState } from "./saUi";
 
 const subStatusLabel = {
   active: "активен",
@@ -45,6 +45,8 @@ export default function PlatformStudentsPage() {
   const navigate = useNavigate();
   const [tenants, setTenants] = useState([]);
   const [rows, setRows] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
   const [summary, setSummary] = useState(null);
   const [error, setError] = useState("");
   const [tenant, setTenant] = useState("");
@@ -61,47 +63,54 @@ export default function PlatformStudentsPage() {
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
-  const query = useMemo(() => {
-    const params = new URLSearchParams({ page_size: "200" });
-    if (tenant) params.set("tenant", tenant);
-    if (status) params.set("status", status);
-    if (search) params.set("search", search);
-    if (subFilter === "active") params.set("has_active_subscription", "true");
-    return params.toString();
-  }, [tenant, status, search, subFilter]);
+  const filters = useMemo(
+    () => ({
+      page_size: 100,
+      tenant,
+      status,
+      search,
+      has_active_subscription: subFilter === "active" ? "true" : "",
+      has_expired_subscription: subFilter === "expired" ? "true" : "",
+      has_subscription: subFilter === "none" ? "false" : "",
+    }),
+    [tenant, status, search, subFilter],
+  );
 
   useEffect(() => {
-    async function load() {
-      setError("");
-      try {
-        const [tenantData, studentData, summaryData] = await Promise.all([
-          listPlatformTenants(),
-          listPlatformStudents(query),
-          platformStudentsSummary(tenant),
-        ]);
-        setTenants(tenantData);
-        let nextRows = studentData;
-        if (subFilter === "expired") {
-          nextRows = studentData.filter((row) =>
-            (row.subscriptions || []).some((item) => item.status === "expired"),
-          );
-        } else if (subFilter === "none") {
-          nextRows = studentData.filter((row) => !(row.subscriptions || []).length);
-        }
-        setRows(nextRows);
-        setSummary(summaryData);
-        if (selected) {
-          const fresh = nextRows.find((item) => item.id === selected.id);
-          if (fresh) setSelected(fresh);
-        }
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    }
-    load();
-  }, [query, tenant, subFilter]);
+    listPlatformTenants().then(setTenants, (err) => setError(err.message));
+  }, []);
+
+  useEffect(() => {
+    let stale = false;
+    platformStudentsSummary(tenant).then(
+      (answer) => !stale && setSummary(answer),
+      (err) => !stale && setError(err.message),
+    );
+    return () => {
+      stale = true;
+    };
+  }, [tenant]);
+
+  useEffect(() => setPage(1), [filters]);
+
+  useEffect(() => {
+    // An answer to an older search must not replace the newer one.
+    let stale = false;
+    pagePlatformStudents({ ...filters, page })
+      .then(
+        (answer) => {
+          if (stale) return;
+          setError("");
+          setTotal(answer.count);
+          setRows((prev) => (page > 1 ? [...prev, ...answer.results] : answer.results));
+        },
+        (err) => !stale && setError(err.message),
+      )
+      .finally(() => !stale && setLoading(false));
+    return () => {
+      stale = true;
+    };
+  }, [filters, page]);
 
   useEffect(() => {
     if (!selected) return undefined;
@@ -141,7 +150,11 @@ export default function PlatformStudentsPage() {
     setExporting(true);
     try {
       const { downloadExcel, excelStamp } = await import("@/utils/exportExcel");
-      downloadExcel(`yagona-ucheniki_${excelStamp()}.xlsx`, rows, [
+      // The file holds every student the filters match, not only the ones on screen.
+      const all = await listPlatformStudents(
+        buildQuery({ ...filters, page_size: 500 }).slice(1),
+      );
+      downloadExcel(`yagona-ucheniki_${excelStamp()}.xlsx`, all, [
         { key: "tenant_name", title: "Центр" },
         { key: "full_name", title: "Ученик" },
         { key: "phone", title: "Телефон" },
@@ -196,79 +209,46 @@ export default function PlatformStudentsPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Платформа"
         title="Ученики"
-        subtitle="Общий реестр по всем учебным центрам: статус, абонементы и контакты."
+        subtitle="Общий реестр по всем центрам."
         actions={
-          <div className="actions">
-            <Button
-              type="button"
-              className="secondary"
-              busy={exporting}
-              disabled={!rows.length}
-              onClick={exportExcel}
-            >
-              Скачать Excel
-            </Button>
-            <Link className="btn secondary" to="/super/centers">
-              Центры
-            </Link>
-            <Link className="btn secondary" to="/super/analytics">
-              Аналитика
-            </Link>
-          </div>
+          <Button
+            className="secondary"
+            busy={exporting}
+            disabled={!rows.length}
+            onClick={exportExcel}
+          >
+            Скачать Excel
+          </Button>
         }
       />
       <Banner>{error}</Banner>
+      <Figures
+        loading={!summary}
+        items={[
+          { label: tenant ? "Ученики центра" : "Всего учеников", value: summary?.students },
+          { label: "Активные", value: summary?.active },
+          { label: "С абонементом", value: summary?.with_active_subscription },
+          { label: "Абонемент истёк", value: summary?.expired_subscription },
+        ]}
+      />
 
-      <section className="section-block">
-        <div className="section-head">
-          <h3>Сводка</h3>
-          <span className="muted">{tenant ? "По выбранному центру" : "По всей платформе"}</span>
-        </div>
-        <div className="grid cols-4">
-          <button
-            type="button"
-            className="stat-hit"
-            onClick={() => {
-              setStatus("");
-              setSubFilter("all");
-            }}
-          >
-            <StatCard label="Ученики" value={pending(loading, summary?.students ?? "—")} hint="Все" />
-          </button>
-          <button type="button" className="stat-hit" onClick={() => setStatus("active")}>
-            <StatCard label="Активные" value={pending(loading, summary?.active ?? "—")} hint="Фильтр: активен" />
-          </button>
-          <button type="button" className="stat-hit" onClick={() => setSubFilter("active")}>
-            <StatCard
-              label="С абонементом"
-              value={pending(loading, summary?.with_active_subscription ?? "—")}
-              hint="Действует сейчас"
-            />
-          </button>
-          <button type="button" className="stat-hit" onClick={() => setSubFilter("expired")}>
-            <StatCard
-              label="Истёк абонемент"
-              value={pending(loading, summary?.expired_subscription ?? "—")}
-              hint="Фильтр: истёк"
-            />
-          </button>
-        </div>
-      </section>
-
-      <FiltersBar>
-        <div className="grid cols-4" style={{ gap: 10, alignItems: "end" }}>
-          <Field label="Поиск">
+      <section className="card">
+        <div className="sa-toolbar">
+          <div className="sa-filters">
             <input
               className="sa-search"
+              type="search"
+              aria-label="Поиск ученика"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="Имя, телефон, email, центр…"
+              placeholder="Имя, телефон или email"
             />
-          </Field>
-          <Field label="Учебный центр">
-            <select value={tenant} onChange={(event) => setTenant(event.target.value)}>
+            <select
+              aria-label="Учебный центр"
+              value={tenant}
+              onChange={(event) => setTenant(event.target.value)}
+            >
               <option value="">Все центры</option>
               {tenants.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -276,54 +256,32 @@ export default function PlatformStudentsPage() {
                 </option>
               ))}
             </select>
-          </Field>
-          <Field label="Статус ученика">
-            <select value={status} onChange={(event) => setStatus(event.target.value)}>
+            <select
+              aria-label="Статус ученика"
+              value={status}
+              onChange={(event) => setStatus(event.target.value)}
+            >
               <option value="">Все статусы</option>
-              <option value="active">Активен</option>
-              <option value="inactive">Неактивен</option>
+              <option value="active">Активные</option>
+              <option value="inactive">Неактивные</option>
               <option value="archived">Архив</option>
             </select>
-          </Field>
-          <Field label="Абонемент">
-            <select value={subFilter} onChange={(event) => setSubFilter(event.target.value)}>
-              <option value="all">Все</option>
+            <select
+              aria-label="Абонемент"
+              value={subFilter}
+              onChange={(event) => setSubFilter(event.target.value)}
+            >
+              <option value="all">Любой абонемент</option>
               <option value="active">Действует</option>
               <option value="expired">Истёк</option>
               <option value="none">Без абонемента</option>
             </select>
-          </Field>
-        </div>
-        {hasFilters ? (
-          <div className="filters-actions" style={{ marginTop: 10 }}>
-            <TextAction onClick={resetFilters}>Сбросить фильтры</TextAction>
           </div>
-        ) : null}
-      </FiltersBar>
-
-      <section className="card">
-        <div className="section-head">
-          <h3>Список</h3>
-          <div className="row" style={{ gap: 12, alignItems: "center" }}>
-            <span className="muted">
-              {loading ? "Загрузка…" : rows.length}{" "}
-              {loading
-                ? ""
-                : rows.length === 1
-                  ? "ученик"
-                  : rows.length > 1 && rows.length < 5
-                    ? "ученика"
-                    : "учеников"}
+          <div className="sa-foot-note">
+            <span>
+              {loading ? "" : pluralRu(total, ["ученик", "ученика", "учеников"])}
             </span>
-            <Button
-              type="button"
-              className="secondary compact"
-              busy={exporting}
-              disabled={!rows.length}
-              onClick={exportExcel}
-            >
-              Excel
-            </Button>
+            {hasFilters ? <TextAction onClick={resetFilters}>Сбросить фильтры</TextAction> : null}
           </div>
         </div>
         {loading ? (
@@ -398,14 +356,7 @@ export default function PlatformStudentsPage() {
                 stopRowClick: true,
                 render: (row) => (
                   <div className="table-actions">
-                    <Button
-                      type="button"
-                      className="secondary compact"
-                      onClick={() => setSelected(row)}
-                    >
-                      Карточка
-                    </Button>
-                    <Button type="button" className="compact" onClick={() => openCenter(row)}>
+                    <Button type="button" className="secondary compact" onClick={() => openCenter(row)}>
                       Кабинет
                     </Button>
                   </div>
@@ -414,6 +365,11 @@ export default function PlatformStudentsPage() {
             ]}
           />
         )}
+        {rows.length < total ? (
+          <button type="button" className="sa-more" onClick={() => setPage((value) => value + 1)}>
+            Показать ещё ({total - rows.length})
+          </button>
+        ) : null}
       </section>
 
       {selected ? (
@@ -427,7 +383,6 @@ export default function PlatformStudentsPage() {
           <aside className="sheet sheet-detail">
             <div className="sheet-head">
               <div>
-                <div className="topbar-eyebrow">Ученик</div>
                 <h2>{selected.full_name}</h2>
                 <p className="muted">{selected.tenant_name}</p>
               </div>

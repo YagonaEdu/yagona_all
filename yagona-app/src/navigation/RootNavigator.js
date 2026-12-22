@@ -1,7 +1,8 @@
 import { DarkTheme, DefaultTheme, NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { useCallback, useEffect, useState } from "react";
 import { Platform } from "react-native";
-import { cabinetFor } from "../api";
+import { api, cabinetFor } from "../api";
 import LevelUp from "../components/LevelUp";
 import { StudyProvider } from "../data/StudyProvider";
 import { StudentHomeProvider } from "../home/StudentHomeProvider";
@@ -90,8 +91,47 @@ const DETAIL_SCREENS = {
   Progress: ProgressScreen,
 };
 
+// The server marks accounts with a temporary password; they must set their own first.
+function useMustChangePassword(session, onLoggedIn) {
+  const [forced, setForced] = useState(false);
+  const signedIn = Boolean(session?.access);
+  const demo = Boolean(session?.demo);
+  const flagged = Boolean(session?.user?.must_change_password);
+
+  useEffect(() => {
+    if (!signedIn || demo) {
+      setForced(false);
+      return undefined;
+    }
+    setForced(flagged);
+    let cancelled = false;
+    api
+      .get("/me", { tenant: false })
+      .then((me) => {
+        if (!cancelled) setForced(Boolean(me?.must_change_password));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [signedIn, demo, flagged]);
+
+  const done = useCallback(async () => {
+    try {
+      const me = await api.get("/me", { tenant: false });
+      setForced(Boolean(me?.must_change_password));
+    } catch {
+      setForced(false);
+    }
+    await onLoggedIn();
+  }, [onLoggedIn]);
+
+  return [forced, done];
+}
+
 export default function RootNavigator({ session, onLoggedIn, onLogout }) {
   const { colors, scheme } = useTheme();
+  const [mustChange, passwordDone] = useMustChangePassword(session, onLoggedIn);
   // The role in the current center decides which cabinet opens.
   const cabinet = cabinetFor(session);
   const sessionValue = { session, onLogout, onSessionChange: onLoggedIn, reloadSession: onLoggedIn };
@@ -110,7 +150,13 @@ export default function RootNavigator({ session, onLoggedIn, onLogout }) {
 
   return (
     <NavigationContainer theme={navTheme}>
-      {cabinet === "owner" ? (
+      {session && mustChange ? (
+        <Stack.Navigator screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="ForcedPassword">
+            {(props) => <ChangePasswordScreen {...props} forced onDone={passwordDone} />}
+          </Stack.Screen>
+        </Stack.Navigator>
+      ) : cabinet === "owner" ? (
         // Key by center: switching to another center reloads the whole cabinet.
         <SessionContext.Provider value={sessionValue}>
           <OwnerNavigator key={session.tenantId} />

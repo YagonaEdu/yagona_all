@@ -9687,3 +9687,13 @@ tbody tr.is-clickable:hover td {
   .shell-education .stat { font-size: 26px; }
 }
 
+
+/* Student card: parent cabinet access (open / new password / close). */
+.parent-access {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--y-border, #e6eaf3);
+  border-radius: 12px;
+}
+.parent-access p { margin: 0; }

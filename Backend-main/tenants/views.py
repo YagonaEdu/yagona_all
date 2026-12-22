@@ -6,7 +6,7 @@ from rest_framework.response import Response
 
 from core.permissions import HasActiveTenantLicense, TenantMemberPermission
 
-from .models import Membership, SalaryRecord
+from .models import NON_STAFF_ROLES, Membership, SalaryRecord
 from .serializers import (
     SalaryRecordSerializer,
     StaffCreateSerializer,
@@ -49,7 +49,7 @@ class StaffViewSet(
             return Membership.objects.none()
         return (
             Membership.objects.filter(tenant=self.request.tenant)
-            .exclude(role=Membership.Role.STUDENT)
+            .exclude(role__in=NON_STAFF_ROLES)
             .select_related("user")
         )
 

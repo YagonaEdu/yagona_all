@@ -7,6 +7,7 @@ import { IconFile, IconFolder, IconLink, IconSearch, IconText, IconVideo } from 
 import { CardSkeleton, LoadError, PageTitle } from "./parts";
 
 import { tr } from "@/i18n/studentText";
+import { safeHref } from "@/utils/safeUrl";
 
 const TYPES = {
   file: { label: tr("Файл"), icon: IconFile },
@@ -20,7 +21,7 @@ function MaterialCard({ item, courseName }) {
   const [open, setOpen] = useState(false);
   const type = TYPES[item.material_type] || TYPES.file;
   const Icon = type.icon;
-  const href = item.file ? mediaUrl(item.file) : item.link;
+  const href = safeHref(item.file ? mediaUrl(item.file) : item.link);
 
   return (
     <article className={`st-mat is-${item.material_type}`}>
@@ -40,7 +41,7 @@ function MaterialCard({ item, courseName }) {
       </div>
       <div className="st-mat-action">
         {href ? (
-          <a className="y-btn y-btn-secondary y-btn-sm" href={href} target="_blank" rel="noreferrer">
+          <a className="y-btn y-btn-secondary y-btn-sm" href={href} target="_blank" rel="noreferrer noopener">
             {tr("Открыть")}
           </a>
         ) : item.material_type === "text" ? (

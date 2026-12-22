@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { Banner, DataTable, PageHeader, StatCard, TextAction } from "@/components/ui";
+import { Banner, DataTable, PageHeader, TextAction } from "@/components/ui";
 import { getPlatformAIUsage, updatePlatformAIAccess } from "@/services/tenant";
-import { LoadingState, pending } from "./saUi";
+import { formatDate } from "@/utils/format";
+import { Figures, LoadingState, Tabs, useConfirm } from "./saUi";
 
 const PERIODS = [7, 30, 90];
 
@@ -113,6 +114,7 @@ function topFeatures(row) {
 }
 
 export default function AIUsagePage() {
+  const [confirmNode, confirm] = useConfirm();
   const [days, setDays] = useState(30);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -152,6 +154,23 @@ export default function AIUsagePage() {
     }
   }
 
+  async function toggle(row) {
+    if (row.ai_enabled) {
+      const yes = await confirm({
+        title: `Выключить AI у «${row.name}»?`,
+        body: "Учителя и ученики центра сразу потеряют доступ к AI-функциям.",
+        action: "Выключить",
+        danger: true,
+      });
+      if (!yes) return;
+    }
+    await save(
+      row,
+      { ai_enabled: !row.ai_enabled },
+      row.ai_enabled ? "AI выключен" : "AI включён",
+    );
+  }
+
   const centers = data?.centers || [];
   const totals = data?.totals;
   const enabled = centers.filter((row) => row.ai_enabled).length;
@@ -159,44 +178,35 @@ export default function AIUsagePage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Аналитика"
         title="AI"
         subtitle="Доступ центров к AI, месячные лимиты и расход токенов."
         actions={
-          <div className="plan-inline" role="group" aria-label="Период">
-            {PERIODS.map((value) => (
-              <button
-                key={value}
-                type="button"
-                className={`plan-mini${days === value ? " is-on" : ""}`}
-                aria-pressed={days === value}
-                onClick={() => setDays(value)}
-              >
-                {value} дней
-              </button>
-            ))}
-          </div>
+          <Tabs
+            label="Период"
+            items={PERIODS.map((value) => ({ value, label: `${value} дней` }))}
+            value={days}
+            onChange={setDays}
+          />
         }
       />
       <Banner>{error}</Banner>
       <Banner tone="ok">{info}</Banner>
 
-      <div className="grid cols-4" style={{ marginBottom: 16 }}>
-        <StatCard
-          label="Токены"
-          value={pending(loading, num(totals?.tokens))}
-          hint={
-            loading || !totals
-              ? null
-              : `вход ${num(totals.input_tokens)} · выход ${num(totals.output_tokens)}`
-          }
-        />
-        <StatCard label="Запросы" value={pending(loading, num(totals?.requests))} />
-        <StatCard label="Ошибки" value={pending(loading, num(totals?.failed))} />
-        <StatCard label="AI включён" value={pending(loading, `${enabled} из ${centers.length}`)} />
-      </div>
+      <Figures
+        loading={loading}
+        items={[
+          {
+            label: "Токены",
+            value: num(totals?.tokens),
+            hint: totals ? `вход ${num(totals.input_tokens)}, выход ${num(totals.output_tokens)}` : "",
+          },
+          { label: "Запросы", value: num(totals?.requests) },
+          { label: "Ошибки", value: num(totals?.failed), tone: totals?.failed ? "danger" : "" },
+          { label: "AI включён", value: `${enabled} из ${centers.length}` },
+        ]}
+      />
 
-      <div className="grid cols-2" style={{ gap: 16, alignItems: "start", marginBottom: 16 }}>
+      <div className="sa-split">
         <section className="card">
           <div className="section-head">
             <h3>Токены по дням</h3>
@@ -226,7 +236,7 @@ export default function AIUsagePage() {
       <div className="card">
         <div className="section-head">
           <h3>Центры</h3>
-          {data ? <span className="muted">Месяц считается с {data.month_start}</span> : null}
+          {data ? <span className="muted">Месяц считается с {formatDate(data.month_start)}</span> : null}
         </div>
         {loading ? (
           <LoadingState />
@@ -254,13 +264,7 @@ export default function AIUsagePage() {
                     className={`product-chip is-btn${row.ai_enabled ? " is-on" : ""}`}
                     aria-pressed={row.ai_enabled}
                     disabled={busyId === row.id}
-                    onClick={() =>
-                      save(
-                        row,
-                        { ai_enabled: !row.ai_enabled },
-                        row.ai_enabled ? "AI выключен" : "AI включён",
-                      )
-                    }
+                    onClick={() => toggle(row)}
                   >
                     {row.ai_enabled ? "Включён" : "Выключен"}
                   </button>
@@ -309,6 +313,7 @@ export default function AIUsagePage() {
           />
         )}
       </div>
+      {confirmNode}
     </div>
   );
 }

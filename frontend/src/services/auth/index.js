@@ -8,6 +8,8 @@ import {
   setSessionSilent,
 } from "@/services/api/client";
 
+import { touchActivity } from "@/hooks/useIdleLogout";
+
 const LAST_STUDENT_TENANT_KEY = "yagona-last-student-tenant";
 
 export function rememberStudentTenant(tenantId) {
@@ -53,10 +55,10 @@ function rememberedStaffTenant() {
  * Step 1 of login: check the credentials and load the user's centres.
  * Tokens are kept silently, so the app does not switch to the cabinet yet.
  */
-export async function authenticate(identifier, password) {
+export async function authenticate(identifier, password, otp = "") {
   const tokens = await api.post(
     "/auth/token",
-    { identifier, password },
+    { identifier, password, ...(otp ? { otp } : {}) },
     { tenant: false },
   );
 
@@ -64,7 +66,6 @@ export async function authenticate(identifier, password) {
   // mid-flight (that used to race with AuthedLoginRedirect → clearSession).
   setSessionSilent({
     access: tokens.access,
-    refresh: tokens.refresh,
   });
 
   let memberships;
@@ -75,18 +76,21 @@ export async function authenticate(identifier, password) {
     throw err;
   }
 
-  const staffMemberships = (memberships || []).filter((item) => item.role !== ROLES.STUDENT);
+  const staffMemberships = (memberships || []).filter(
+    (item) => item.role !== ROLES.STUDENT && item.role !== ROLES.PARENT,
+  );
   const studentMemberships = (memberships || []).filter((item) => item.role === ROLES.STUDENT);
+  const parentMemberships = (memberships || []).filter((item) => item.role === ROLES.PARENT);
   const isSuper = Boolean(tokens.user?.is_superuser);
 
-  if (!staffMemberships.length && !studentMemberships.length && !isSuper) {
+  if (!staffMemberships.length && !studentMemberships.length && !parentMemberships.length && !isSuper) {
     clearSession();
     const error = new Error(t("common.noCenterAccess"));
     error.code = "no_membership";
     throw error;
   }
 
-  return { tokens, staffMemberships, studentMemberships, isSuper };
+  return { tokens, staffMemberships, studentMemberships, parentMemberships, isSuper };
 }
 
 /** A staff member of several centres who has not pinned one picks the centre first. */
@@ -101,15 +105,29 @@ export function needsCenterChoice(auth) {
  * centre screen; without it the remembered centre (or the first one) opens.
  */
 export function startSession(auth, chosen = null) {
-  const { tokens, staffMemberships, studentMemberships, isSuper } = auth;
+  const { tokens, staffMemberships, studentMemberships, parentMemberships = [], isSuper } = auth;
+
+  // Only a parent login (no staff or student role anywhere): the parent cabinet.
+  if (!staffMemberships.length && !studentMemberships.length && !isSuper) {
+    const membership = pickRememberedMembership(parentMemberships);
+    rememberStudentTenant(membership.tenant_id);
+    setSession({
+      access: tokens.access,
+        user: tokens.user,
+      memberships: parentMemberships,
+      tenantId: String(membership.tenant_id),
+      tenantSlug: membership.tenant_slug || "",
+      mode: APP_MODES.PARENT,
+    });
+    return { mode: APP_MODES.PARENT, memberships: parentMemberships, membership };
+  }
 
   if (!staffMemberships.length && !isSuper) {
     const membership = pickRememberedMembership(studentMemberships);
     rememberStudentTenant(membership.tenant_id);
     setSession({
       access: tokens.access,
-      refresh: tokens.refresh,
-      user: tokens.user,
+        user: tokens.user,
       memberships: studentMemberships,
       tenantId: String(membership.tenant_id),
       tenantSlug: membership.tenant_slug || "",
@@ -119,11 +137,11 @@ export function startSession(auth, chosen = null) {
   }
 
   if (isSuper) {
+    touchActivity();
     const membership = staffMemberships[0] || null;
     setSession({
       access: tokens.access,
-      refresh: tokens.refresh,
-      user: tokens.user,
+        user: tokens.user,
       memberships: staffMemberships,
       tenantId: membership?.tenant_id || "",
       tenantSlug: membership?.tenant_slug || "",
@@ -139,7 +157,6 @@ export function startSession(auth, chosen = null) {
     staffMemberships[0];
   setSession({
     access: tokens.access,
-    refresh: tokens.refresh,
     user: tokens.user,
     memberships: staffMemberships,
     tenantId: membership.tenant_id,
@@ -154,10 +171,11 @@ export async function login(identifier, password) {
 }
 
 export async function logout() {
-  const session = getSession();
   try {
-    if (session.refresh) {
-      await api.post("/auth/logout", { refresh: session.refresh }, { tenant: false });
+    // The refresh token is in the httpOnly cookie; an old one left in storage goes in the body.
+    const legacy = localStorage.getItem("refresh");
+    if (getSession().access) {
+      await api.post("/auth/logout", legacy ? { refresh: legacy } : {}, { tenant: false });
     }
   } catch {
     /* local logout still */

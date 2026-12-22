@@ -1,12 +1,26 @@
 /* All routes of the app, by kind of session. App.jsx only decides which set to render. */
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
+import CabinetLoader from "@/components/CabinetLoader";
 import AuthLayout from "@/layouts/AuthLayout";
-import EducationAdminLayout from "@/layouts/EducationAdminLayout";
-import StudentLayout from "@/layouts/StudentLayout";
-import SuperAdminLayout from "@/layouts/SuperAdminLayout";
 import LoginPage from "@/pages/auth/LoginPage";
 import { AuthedLoginRedirect, LazyPage, RoleGuard, RootRedirect, SuperGuard, TeacherSwitch } from "./guards";
 import * as P from "./pages";
+
+/* Each cabinet's shell (and its styles) loads only when someone opens that cabinet:
+   the sign-in page and the other roles do not download it. */
+const EducationAdminLayout = lazy(() => import("@/layouts/EducationAdminLayout"));
+const ParentLayout = lazy(() => import("@/layouts/ParentLayout"));
+const StudentLayout = lazy(() => import("@/layouts/StudentLayout"));
+const SuperAdminLayout = lazy(() => import("@/layouts/SuperAdminLayout"));
+
+function Shell({ Layout, ...props }) {
+  return (
+    <Suspense fallback={<CabinetLoader />}>
+      <Layout {...props} />
+    </Suspense>
+  );
+}
 
 /* Cabinet sections: URL segment, screen for owner / reception / accountant, and the teacher's
    own screen where the same URL shows something else. Access per role: utils/roleAccess. */
@@ -43,6 +57,7 @@ const SUPER_ROUTES = [
   { path: "/super/wallet", page: P.WalletPage },
   { path: "/super/analytics", page: P.AnalyticsPage },
   { path: "/super/ai", page: P.PlatformAIPage },
+  { path: "/super/security", page: P.PlatformSecurityPage },
 ];
 
 const STUDENT_ROUTES = [
@@ -67,6 +82,30 @@ const STUDENT_ROUTES = [
   { path: "math/lessons/:slug", page: P.StudentMathLessonPage },
 ];
 
+const PARENT_ROUTES = [
+  { path: "schedule", page: P.ParentSchedulePage },
+  { path: "progress", page: P.ParentProgressPage },
+  { path: "homework", page: P.ParentHomeworkPage },
+  { path: "payments", page: P.ParentPaymentsPage },
+  { path: "notifications", page: P.ParentNotificationsPage },
+  { path: "profile", page: P.ParentProfilePage },
+];
+
+export function ParentRoutes({ session, onLogout }) {
+  return (
+    <Routes>
+      <Route path="/parent" element={<Shell Layout={ParentLayout} session={session} onLogout={onLogout} />}>
+        <Route index element={<LazyPage Page={P.ParentHomePage} />} />
+        {PARENT_ROUTES.map(({ path, page }) => (
+          <Route key={path} path={path} element={<LazyPage Page={page} />} />
+        ))}
+        <Route path="*" element={<Navigate to="/parent" replace />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/parent" replace />} />
+    </Routes>
+  );
+}
+
 export function GuestRoutes() {
   return (
     <Routes>
@@ -83,7 +122,7 @@ export function StudentRoutes({ session, onLogout }) {
     <Routes>
       {/* Exam focus mode: no sidebar or bottom navigation. */}
       <Route path="/student/exam/:attemptId" element={<LazyPage Page={P.StudentExamPage} />} />
-      <Route path="/student" element={<StudentLayout session={session} onLogout={onLogout} />}>
+      <Route path="/student" element={<Shell Layout={StudentLayout} session={session} onLogout={onLogout} />}>
         <Route index element={<LazyPage Page={P.StudentHomePage} />} />
         {STUDENT_ROUTES.map(({ path, page }) => (
           <Route key={path} path={path} element={<LazyPage Page={page} />} />
@@ -101,7 +140,7 @@ export function StaffRoutes({ session, onLogout }) {
     <Routes>
       <Route path="/" element={<RootRedirect session={session} />} />
 
-      <Route element={<SuperAdminLayout session={session} onLogout={onLogout} />}>
+      <Route element={<Shell Layout={SuperAdminLayout} session={session} onLogout={onLogout} />}>
         {SUPER_ROUTES.map(({ path, page, home }) => (
           <Route
             key={path}
@@ -115,7 +154,7 @@ export function StaffRoutes({ session, onLogout }) {
         ))}
       </Route>
 
-      <Route path="/education/:tenantSlug" element={<EducationAdminLayout session={session} onLogout={onLogout} />}>
+      <Route path="/education/:tenantSlug" element={<Shell Layout={EducationAdminLayout} session={session} onLogout={onLogout} />}>
         {EDUCATION_ROUTES.map(({ segment, page, teacher }) => {
           const screen = <LazyPage Page={page} />;
           const element = (

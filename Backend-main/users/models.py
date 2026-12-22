@@ -65,6 +65,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     # Shown instead of initials: an uploaded photo wins over a preset avatar key.
     photo = models.FileField(upload_to=user_photo_path, max_length=300, null=True, blank=True)
     avatar = models.CharField(max_length=32, blank=True, default="")
+    # True while the password was set by someone else (a centre admin or the platform): the
+    # clients show a forced-change screen. Cleared when the user changes their own password.
+    must_change_password = models.BooleanField(default=False)
 
     objects = UserManager()
 
@@ -90,3 +93,20 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self):
         return self.get_full_name() or self.email or self.phone or str(self.id)
+
+
+class TwoFactor(models.Model):
+    """Authenticator-app (TOTP) second step of a platform admin. Logic: users/two_factor.py."""
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="two_factor")
+    secret = models.CharField(max_length=64)
+    # Null while the admin has only started the setup: sign-in does not ask for a code yet.
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    # The last accepted 30-second step: the same code never works twice.
+    last_step = models.BigIntegerField(default=0)
+    recovery_hashes = models.JSONField(default=list, blank=True)
+    failed_attempts = models.PositiveSmallIntegerField(default=0)
+    locked_until = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"2FA {self.user_id}"

@@ -12,6 +12,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from audit.models import record_platform
 from core.permissions import IsPlatformAdmin
 from tenants.models import Tenant
 
@@ -157,7 +158,18 @@ class PlatformAIAccessView(APIView):
         tenant = get_object_or_404(Tenant, pk=pk)
         payload = AIAccessSerializer(tenant, data=request.data, partial=True)
         payload.is_valid(raise_exception=True)
+        before = _access(tenant)
         payload.save()
+        after = _access(tenant)
+        changes = {key: [before[key], after[key]] for key in after if before[key] != after[key]}
+        if changes:
+            record_platform(
+                actor=request.user,
+                action="ai.access",
+                request=request,
+                tenant=tenant,
+                changes=changes,
+            )
         return Response(
             {"id": str(tenant.id), **_access(tenant), "month": service.month_usage(tenant)}
         )

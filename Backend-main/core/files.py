@@ -20,6 +20,9 @@ from rest_framework.views import APIView
 
 FILE_URL_SALT = "core.files"
 FILE_URL_MAX_AGE = 60 * 60
+# Contracts and passports: links die sooner.
+SENSITIVE_FILE_URL_MAX_AGE = 10 * 60
+SENSITIVE_MODELS = {"tenants.TenantDocument"}
 
 # Only these model fields can ever be served; anything else is a 404.
 SIGNABLE_FIELDS = {
@@ -29,10 +32,12 @@ SIGNABLE_FIELDS = {
     # Teaching materials and centre documents (contracts, passports) are never public media.
     ("assignments.TeachingMaterial", "file"),
     ("tenants.TenantDocument", "file"),
+    # Shown on the settings page; /media/ itself is closed in production.
+    ("tenants.Tenant", "logo"),
 }
 
 # Models without a tenant; every other signed file must be bound to one.
-UNTENANTED_MODELS = {"users.User"}
+UNTENANTED_MODELS = {"users.User", "tenants.Tenant"}
 
 RANGE_RE = re.compile(r"bytes=(\d*)-(\d*)$")
 # A single 206 never buffers more than this; players simply ask for the next range.
@@ -73,6 +78,8 @@ class SignedFileView(APIView):
         try:
             payload = signing.loads(token, salt=FILE_URL_SALT, max_age=FILE_URL_MAX_AGE)
             label, field = payload["m"], payload["f"]
+            if label in SENSITIVE_MODELS:
+                signing.loads(token, salt=FILE_URL_SALT, max_age=SENSITIVE_FILE_URL_MAX_AGE)
         except (signing.BadSignature, KeyError, TypeError):
             raise Http404 from None
         if (label, field) not in SIGNABLE_FIELDS:

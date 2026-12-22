@@ -16,6 +16,7 @@ from django.urls import Resolver404, resolve
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers, status
 from rest_framework.response import Response
+from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
 
 API_PREFIX = "/api/v1"
@@ -76,7 +77,16 @@ def _run(request, rel_path):
     return {"status": response.status_code, "data": data}
 
 
+class BatchThrottle(UserRateThrottle):
+    scope = "batch"
+
+    def get_rate(self):
+        return self.THROTTLE_RATES.get(self.scope) or "60/min"
+
+
 class BatchView(APIView):
+    throttle_classes = [BatchThrottle]
+
     @extend_schema(
         request=BatchRequestSerializer,
         responses=inline_serializer(

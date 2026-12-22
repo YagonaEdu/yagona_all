@@ -10,6 +10,7 @@ import {
   submissionStatusLabel,
   submissionStatusTone,
 } from "./assignmentHelpers";
+import { safeHref } from "@/utils/safeUrl";
 
 const DETAIL_TABS = [
   { id: "works", label: "t:tAsg.dTabWorks" },
@@ -199,7 +200,7 @@ export default function AssignmentDetailPanel({
                     <ul className="ta-materials is-plain">
                       {assignment.attachments.map((item) => (
                         <li key={item.id}>
-                          <a href={item.url || item.download_url} target="_blank" rel="noreferrer">
+                          <a href={safeHref(item.url || item.download_url)} target="_blank" rel="noreferrer noopener">
                             {item.title || item.original_name || item.url}
                           </a>
                         </li>

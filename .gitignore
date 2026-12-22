@@ -57,3 +57,11 @@ yarn-error.*
 .DS_Store
 Thumbs.db
 .claude/
+
+# --- mobile builds / local archive folder ---
+*.ipa
+*.apk
+*.aab
+_archive/
+landing/dist/
+frontend/dist/

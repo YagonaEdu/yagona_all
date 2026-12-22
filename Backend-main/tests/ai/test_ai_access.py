@@ -128,7 +128,7 @@ def test_usage_report_and_access_update(platform_client, tenant, other_tenant):
     assert alpha["name"] == "Alpha Center"
     assert alpha["period"]["tokens"] == 165
     assert alpha["month"]["tokens"] == 165
-    assert alpha["ai_enabled"] is True and alpha["ai_monthly_token_limit"] is None
+    assert alpha["ai_enabled"] is True and alpha["ai_monthly_token_limit"] == 2_000_000
     assert beta["period"]["tokens"] == 0
 
     wide = platform_client.get(f"{API}/platform/ai/usage?days=90").json()

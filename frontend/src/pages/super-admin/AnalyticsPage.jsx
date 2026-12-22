@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { Banner, Button, DataTable, PageHeader, StatCard } from "@/components/ui";
+import { Banner, Button, DataTable, PageHeader } from "@/components/ui";
 import { LICENSE_LABELS, PLAN_LABELS } from "@/constants";
 import {
   listPlatformPlans,
@@ -8,7 +7,8 @@ import {
   platformStudentsSummary,
 } from "@/services/tenant";
 import { formatDate, money } from "@/utils/format";
-import { LoadingState, pending } from "./saUi";
+import { monthlyRevenue } from "./platform";
+import { Figures, LoadingState } from "./saUi";
 
 export default function AnalyticsPage() {
   const [tenants, setTenants] = useState([]);
@@ -39,7 +39,7 @@ export default function AnalyticsPage() {
     load();
   }, []);
 
-  const mrr = tenants.reduce((sum, row) => sum + Number(row.monthly_price || 0), 0);
+  const mrr = monthlyRevenue(tenants);
   const studentsTotal = tenants.reduce((sum, row) => sum + Number(row.student_count || 0), 0);
   const staffTotal = tenants.reduce((sum, row) => sum + Number(row.staff_count || 0), 0);
   const paid = tenants.filter((row) => row.license_status === "active").length;
@@ -72,7 +72,7 @@ export default function AnalyticsPage() {
       }
       map[row.plan].centers += 1;
       map[row.plan].students += Number(row.student_count || 0);
-      map[row.plan].mrr += Number(row.monthly_price || 0);
+      map[row.plan].mrr += monthlyRevenue([row]);
     });
     return Object.values(map).sort((a, b) => b.centers - a.centers);
   }, [tenants, plans]);
@@ -106,7 +106,7 @@ export default function AnalyticsPage() {
             { metric: "Оплачено", value: paid },
             { metric: "Пробный", value: trial },
             { metric: "Истекло", value: expired },
-            { metric: "MRR", value: mrr },
+            { metric: "Выручка в месяц", value: mrr },
             { metric: "Ученики (сводка)", value: summary?.students ?? studentsTotal },
             { metric: "Ученики активные", value: summary?.active ?? "" },
             {
@@ -135,7 +135,7 @@ export default function AnalyticsPage() {
             { key: "code", title: "Код" },
             { key: "centers", title: "Центры" },
             { key: "students", title: "Ученики" },
-            { key: "mrr", title: "MRR" },
+            { key: "mrr", title: "Выручка в месяц" },
           ],
         },
         {
@@ -192,83 +192,46 @@ export default function AnalyticsPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Аналитика"
-        title="Аналитика платформы"
-        subtitle="Центры, тарифы, ученики и выручка в одном обзоре."
+        title="Аналитика"
         actions={
-          <div className="actions">
-            <Button
-              type="button"
-              className="secondary"
-              busy={exporting}
-              disabled={!tenants.length}
-              onClick={exportAnalytics}
-            >
-              Скачать Excel
-            </Button>
-            <Link className="btn secondary" to="/super">
-              Обзор
-            </Link>
-            <Link className="btn" to="/super/centers">
-              Центры
-            </Link>
-          </div>
+          <Button
+            className="secondary"
+            busy={exporting}
+            disabled={!tenants.length}
+            onClick={exportAnalytics}
+          >
+            Скачать Excel
+          </Button>
         }
       />
       <Banner>{error}</Banner>
+      <Figures
+        loading={loading}
+        items={[
+          { label: "Центры", value: tenants.length, hint: `оплачены: ${paid}, пробные: ${trial}` },
+          { label: "Выручка в месяц", value: money(mrr), hint: "по оплаченным центрам" },
+          { label: "Сотрудники", value: staffTotal },
+          {
+            label: "Полный пакет",
+            value: fullPack,
+            hint: `только CRM: ${crmOnly}, только приложение: ${appOnly}`,
+          },
+        ]}
+      />
+      <Figures
+        loading={loading}
+        items={[
+          { label: "Ученики", value: summary?.students ?? studentsTotal },
+          { label: "Активные", value: summary?.active ?? "—" },
+          { label: "С абонементом", value: summary?.with_active_subscription ?? "—" },
+          { label: "Абонемент истёк", value: summary?.expired_subscription ?? "—" },
+        ]}
+      />
 
-      <section className="section-block">
-        <div className="section-head">
-          <h3>Ключевые метрики</h3>
-        </div>
-        <div className="grid cols-4">
-          <StatCard label="Центры" value={pending(loading, tenants.length)} hint={loading ? null : `${paid} оплачено`} />
-          <StatCard label="Ученики" value={pending(loading, summary?.students ?? studentsTotal)} />
-          <StatCard label="Сотрудники" value={pending(loading, staffTotal)} />
-          <StatCard label="MRR" value={pending(loading, money(mrr))} />
-        </div>
-      </section>
-
-      <section className="section-block">
-        <div className="section-head">
-          <h3>Лицензии и продукты</h3>
-        </div>
-        <div className="grid cols-4">
-          <StatCard label="Оплачено" value={pending(loading, paid)} />
-          <StatCard label="Пробный" value={pending(loading, trial)} />
-          <StatCard label="Истекло" value={pending(loading, expired)} />
-          <StatCard label="Полный пакет" value={pending(loading, fullPack)} hint={loading ? null : `CRM ${crmOnly} · App ${appOnly}`} />
-        </div>
-      </section>
-
-      <section className="section-block">
-        <div className="section-head">
-          <h3>Ученики платформы</h3>
-          <Link className="text-action" to="/super/students">
-            Реестр
-          </Link>
-        </div>
-        <div className="grid cols-4">
-          <StatCard label="Всего" value={pending(loading, summary?.students ?? "—")} />
-          <StatCard label="Активные" value={pending(loading, summary?.active ?? "—")} />
-          <StatCard label="С абонементом" value={pending(loading, summary?.with_active_subscription ?? "—")} />
-          <StatCard label="Истёк абонемент" value={pending(loading, summary?.expired_subscription ?? "—")} />
-        </div>
-      </section>
-
-      <div className="grid cols-2" style={{ gap: 16, alignItems: "start" }}>
+      <div className="sa-split">
         <section className="card">
           <div className="section-head">
             <h3>По тарифам</h3>
-            <Button
-              type="button"
-              className="secondary compact"
-              busy={exporting}
-              disabled={!tenants.length}
-              onClick={exportAnalytics}
-            >
-              Excel
-            </Button>
           </div>
           {loading ? (
             <LoadingState />
@@ -282,7 +245,7 @@ export default function AnalyticsPage() {
                 { key: "students", title: "Ученики" },
                 {
                   key: "mrr",
-                  title: "MRR",
+                  title: "Выручка в месяц",
                   render: (row) => money(row.mrr),
                 },
               ]}

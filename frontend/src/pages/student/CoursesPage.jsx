@@ -8,6 +8,7 @@ import { LoadError, useCabinetHeader } from "./parts";
 import { Badge, CardSkeleton, FxEmpty, courseToneMap, initialsOf } from "./fx";
 
 import { tr } from "@/i18n/studentText";
+import { safeHref } from "@/utils/safeUrl";
 
 const TYPE = {
   file: { label: tr("Файл"), tone: "blue", icon: IconFile, iconTone: "blue" },
@@ -106,7 +107,7 @@ function MaterialsTable({ materials, courseName }) {
               {materials.map((item) => {
                 const type = TYPE[item.material_type] || TYPE.file;
                 const Icon = type.icon;
-                const href = item.file ? mediaUrl(item.file) : item.link;
+                const href = safeHref(item.file ? mediaUrl(item.file) : item.link);
                 return (
                   <tr key={item.id}>
                     <td>
@@ -129,7 +130,7 @@ function MaterialsTable({ materials, courseName }) {
                     <td>{formatDate(item.created_at)}</td>
                     <td className="fc-mat-action">
                       {href ? (
-                        <a href={href} target="_blank" rel="noreferrer" className="sx-link">
+                        <a href={href} target="_blank" rel="noreferrer noopener" className="sx-link">
                           {tr("Открыть")}
                         </a>
                       ) : (

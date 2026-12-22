@@ -1,3 +1,6 @@
+from decimal import Decimal
+
+from django.db import transaction
 from django.db.models import (
     BooleanField,
     Count,
@@ -11,18 +14,19 @@ from django.db.models import (
 )
 from django.db.models.functions import Coalesce
 from django.utils import timezone
-from rest_framework import mixins, status, viewsets
+from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.filters import SearchFilter
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from audit.models import PlatformLog, record_platform
 from billing.models import StudentSubscription
 from core.permissions import IsPlatformAdmin
 from students.models import Student
 
-from .models import Membership, PlatformPlan, Tenant
+from .models import NON_STAFF_ROLES, Membership, PlatformPlan, Tenant
 from .serializers import (
     PlatformPlanSerializer,
     PlatformStudentSerializer,
@@ -36,6 +40,97 @@ class PlatformPagination(PageNumberPagination):
     page_size = 50
     page_size_query_param = "page_size"
     max_page_size = 500
+
+
+LOGGED_TENANT_FIELDS = (
+    "name",
+    "slug",
+    "is_active",
+    "plan",
+    "billing_cycle",
+    "monthly_price",
+    "licensed_from",
+    "licensed_until",
+    "includes_crm",
+    "includes_app",
+    "legal_name",
+    "legal_address",
+    "city",
+    "contact_phone",
+    "stir",
+    "director_name",
+    "contract_number",
+    "contract_signed_on",
+    "notes",
+)
+
+
+def _plain(value):
+    if isinstance(value, Decimal):
+        return f"{value:.2f}"
+    return value if value is None or isinstance(value, bool | int | str) else str(value)
+
+
+def _snapshot(tenant):
+    data = {name: _plain(getattr(tenant, name)) for name in LOGGED_TENANT_FIELDS}
+    owner = (
+        Membership.objects.filter(tenant=tenant, role=Membership.Role.OWNER, is_active=True)
+        .select_related("user")
+        .first()
+    )
+    data["owner_email"] = owner.user.email if owner else None
+    data["owner_phone"] = owner.user.phone if owner else None
+    data["owner_name"] = owner.user.get_full_name() if owner else None
+    return data
+
+
+def _diff(before, after):
+    return {key: [before[key], after[key]] for key in after if before[key] != after[key]}
+
+
+class PlatformLogSerializer(serializers.ModelSerializer):
+    actor_name = serializers.SerializerMethodField()
+    tenant_name = serializers.CharField(source="tenant.name", default=None, read_only=True)
+
+    class Meta:
+        model = PlatformLog
+        fields = [
+            "id",
+            "created_at",
+            "actor_label",
+            "actor_name",
+            "action",
+            "tenant",
+            "tenant_name",
+            "target",
+            "changes",
+            "ip_address",
+            "user_agent",
+        ]
+
+    def get_actor_name(self, obj) -> str:
+        return (obj.actor.get_full_name() if obj.actor else "") or obj.actor_label
+
+
+class PlatformLogViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
+    """GET platform/audit?group=auth|center|plan|ai&tenant=&search= — newest first, read only."""
+
+    permission_classes = [IsAuthenticated, IsPlatformAdmin]
+    serializer_class = PlatformLogSerializer
+    pagination_class = PlatformPagination
+    filter_backends = [SearchFilter]
+    search_fields = ["target", "actor_label", "ip_address"]
+    http_method_names = ["get", "head", "options"]
+
+    def get_queryset(self):
+        queryset = PlatformLog.objects.select_related("actor", "tenant")
+        group = self.request.query_params.get("group") or ""
+        if group:
+            queryset = queryset.filter(action__startswith=f"{group}.")
+        tenant_id = self.request.query_params.get("tenant") or ""
+        if tenant_id:
+            queryset = queryset.filter(tenant_id=tenant_id)
+        return queryset
 
 
 class PlatformPlanViewSet(
@@ -66,9 +161,30 @@ class PlatformPlanViewSet(
             )
         ).order_by("sort_order", "name")
 
+    def _log(self, action_name, plan, changes=None):
+        record_platform(
+            actor=self.request.user,
+            action=action_name,
+            request=self.request,
+            target=plan.name,
+            changes=changes,
+        )
+
+    def perform_create(self, serializer):
+        self._log("plan.create", serializer.save())
+
+    def perform_update(self, serializer):
+        fields = list(serializer.validated_data)
+        before = {name: _plain(getattr(serializer.instance, name)) for name in fields}
+        plan = serializer.save()
+        changes = _diff(before, {name: _plain(getattr(plan, name)) for name in fields})
+        if changes:
+            self._log("plan.update", plan, changes)
+
     def perform_destroy(self, instance):
         instance.is_active = False
         instance.save(update_fields=["is_active", "updated_at"])
+        self._log("plan.disable", instance)
 
 
 class PlatformTenantViewSet(
@@ -82,13 +198,13 @@ class PlatformTenantViewSet(
     http_method_names = ["get", "post", "patch", "head", "options"]
     pagination_class = PlatformPagination
 
-    def get_queryset(self):
+    def _annotated(self):
         trial_flag = PlatformPlan.objects.filter(code=OuterRef("plan")).values("is_trial")[:1]
-        queryset = (
+        return (
             Tenant.objects.annotate(
                 staff_count=Count(
                     "memberships",
-                    filter=~Q(memberships__role=Membership.Role.STUDENT),
+                    filter=~Q(memberships__role__in=NON_STAFF_ROLES),
                     distinct=True,
                 ),
                 student_count=Count("student", distinct=True),
@@ -98,9 +214,21 @@ class PlatformTenantViewSet(
                     output_field=BooleanField(),
                 ),
             )
-            .prefetch_related("documents")
+            .prefetch_related(
+                "documents",
+                Prefetch(
+                    "memberships",
+                    queryset=Membership.objects.filter(
+                        role=Membership.Role.OWNER, is_active=True
+                    ).select_related("user"),
+                    to_attr="active_owners",
+                ),
+            )
             .order_by("name")
         )
+
+    def get_queryset(self):
+        queryset = self._annotated()
         params = getattr(self.request, "query_params", self.request.GET)
         search = (params.get("search") or "").strip()
         if search:
@@ -174,9 +302,25 @@ class PlatformTenantViewSet(
         instance = self.get_object()
         serializer = self.get_serializer(instance, data=request.data, partial=partial)
         serializer.is_valid(raise_exception=True)
-        tenant = serializer.save()
-        data = PlatformTenantSerializer(self.get_queryset().get(pk=tenant.pk)).data
-        return Response(data)
+        before = _snapshot(instance)
+        with transaction.atomic():
+            tenant = serializer.save()
+            changes = _diff(before, _snapshot(tenant))
+            if serializer.validated_data.get("owner_password"):
+                changes["owner_password"] = "changed"
+            if request.data.get("delete_document_ids"):
+                changes["documents"] = "deleted"
+            if any(key.endswith("_file") for key in request.FILES):
+                changes["documents"] = "uploaded"
+            if changes:
+                record_platform(
+                    actor=request.user,
+                    action="center.update",
+                    request=request,
+                    tenant=tenant,
+                    changes=changes,
+                )
+        return Response(self._card(tenant))
 
     def partial_update(self, request, *args, **kwargs):
         kwargs["partial"] = True
@@ -185,10 +329,17 @@ class PlatformTenantViewSet(
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        tenant = serializer.save()
-        data = PlatformTenantSerializer(self.get_queryset().get(pk=tenant.pk)).data
-        data.pop("owner_password", None)
-        return Response(data, status=status.HTTP_201_CREATED)
+        with transaction.atomic():
+            tenant = serializer.save()
+            record_platform(
+                actor=request.user, action="center.create", request=request, tenant=tenant
+            )
+        return Response(self._card(tenant), status=status.HTTP_201_CREATED)
+
+    def _card(self, tenant):
+        """The saved centre as the list shows it, whatever filters are in the query string."""
+        row = self._annotated().get(pk=tenant.pk)
+        return PlatformTenantSerializer(row, context=self.get_serializer_context()).data
 
     @action(detail=False, methods=["get"])
     def summary(self, request):

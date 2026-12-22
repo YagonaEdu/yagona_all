@@ -10,6 +10,7 @@ import {
   listGroupLessons,
   saveHomework,
 } from "./homeworkApi";
+import { safeHref } from "@/utils/safeUrl";
 
 const ACCEPT = ".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.heic,.mp3,.m4a,.webm,.mp4";
 const MAX_FILE = 50 * 1024 * 1024;
@@ -386,7 +387,7 @@ export default function CreateAssignmentSheet({
                 {visibleExisting.map((item) => (
                   <li key={item.id}>
                     <span className="ta-materials-kind">{t(item.url ? "tCreate.link" : "tCreate.file")}</span>
-                    <a href={item.url || item.download_url} target="_blank" rel="noreferrer">
+                    <a href={safeHref(item.url || item.download_url)} target="_blank" rel="noreferrer noopener">
                       {item.title || item.original_name || item.url}
                     </a>
                     <button type="button" onClick={() => setRemoved((prev) => [...prev, item.id])}>

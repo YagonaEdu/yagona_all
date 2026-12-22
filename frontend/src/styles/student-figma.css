@@ -170,7 +170,7 @@ body.tx-cabinet .drawer-backdrop {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.sx-top-title p { margin: 1px 0 0; font-size: 13px; font-weight: 500; color: var(--fx-muted); }
+.sx-top-title p { margin: 1px 0 0; font-size: 13px; font-weight: 500; color: var(--fx-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .sx-search {
   position: relative;

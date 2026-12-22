@@ -297,6 +297,30 @@ export async function login(identifier, password) {
   return memberships.find((item) => item.tenant_id === tenantId) || memberships[0];
 }
 
+/** Changes the password and stays signed in: the server ends every session of the account on
+    a password change, this phone's included, so a new one is opened with the new password. */
+export async function changePassword(currentPassword, newPassword) {
+  const session = (await loadSession()) || {};
+  await api.post(
+    "/me/password",
+    { current_password: currentPassword, new_password: newPassword },
+    { tenant: false },
+  );
+  if (session.demo) return;
+  const identifier = session.user?.phone || session.user?.email;
+  if (!identifier) return;
+  try {
+    const tokens = await api.post(
+      "/auth/token",
+      { identifier, password: newPassword },
+      { tenant: false, retry: false },
+    );
+    await updateSession({ access: tokens.access, refresh: tokens.refresh, user: tokens.user });
+  } catch {
+    // The password is changed all the same; the next request asks to sign in again.
+  }
+}
+
 export function currentMembership(session) {
   if (!session?.memberships?.length) return null;
   return (

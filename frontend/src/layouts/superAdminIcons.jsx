@@ -88,11 +88,29 @@ export function IconChart(props) {
   );
 }
 
-export function IconSpark(props) {
+export function IconChip(props) {
   return (
     <Svg {...props}>
-      <path d="M12 3.5l1.9 4.9 4.9 1.9-4.9 1.9L12 17.1l-1.9-4.9-4.9-1.9 4.9-1.9z" />
-      <path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" />
+      <rect x="6.5" y="6.5" width="11" height="11" rx="2" />
+      <path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3" />
+    </Svg>
+  );
+}
+
+export function IconShield(props) {
+  return (
+    <Svg {...props}>
+      <path d="M12 3.5 5 6v5.5c0 4.2 2.8 7.4 7 9 4.2-1.6 7-4.8 7-9V6l-7-2.5Z" />
+      <path d="m9.2 12 2 2 3.6-3.8" />
+    </Svg>
+  );
+}
+
+export function IconSearch(props) {
+  return (
+    <Svg {...props}>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="m20 20-4.2-4.2" />
     </Svg>
   );
 }
@@ -147,5 +165,6 @@ export const SUPER_NAV_ICONS = {
   "/super/licenses": IconLicense,
   "/super/wallet": IconWallet,
   "/super/analytics": IconChart,
-  "/super/ai": IconSpark,
+  "/super/ai": IconChip,
+  "/super/security": IconShield,
 };

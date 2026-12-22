@@ -46,3 +46,7 @@ yarn-error.*
 !.env.example
 *.rar
 *.zip
+
+*.ipa
+*.apk
+*.aab

@@ -28,75 +28,30 @@
 .lg-screen :is(button, input) { font-family: inherit; }
 /* Global h1/h2 set their own colour; this stylesheet loads before styles.css. */
 .lg-screen :is(h1, h2) { color: inherit; }
-.lg-screen.is-booting > .lg-brand,
-.lg-screen.is-booting > .lg-panel { opacity: 0; }
-.lg-screen.is-ready > .lg-brand,
-.lg-screen.is-ready > .lg-panel { animation: rise 480ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.lg-screen.is-ready > .lg-panel { animation-delay: 80ms; }
 
-/* ── Brand panel ──────────────────────────────────────────── */
+/* ── Brand panel: a light room for the living mark ─────────── */
 .lg-brand {
   position: sticky;
   top: 0;
-  height: 100vh;
-  height: 100dvh;
-  min-height: 640px;
-  overflow: hidden;
-  background: var(--lg-navy);
-  color: #fff;
-}
-.lg-pattern { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: left top; }
-.lg-arch { position: absolute; display: block; max-width: none; pointer-events: none; }
-.lg-arch-outer { right: -60px; bottom: -36px; width: 420px; height: 560px; }
-.lg-arch-inner { right: 30px; bottom: -36px; width: 300px; height: 420px; }
-
-.lg-brand-inner {
-  position: relative;
-  z-index: 1;
   display: flex;
   flex-direction: column;
-  height: 100%;
-  padding: 56px;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 600px;
+  padding: 44px 56px 52px;
+  overflow: hidden;
+  background: #e6effc;
 }
-.lg-logo { display: flex; align-items: center; gap: 14px; }
-.lg-logo img { flex: none; display: block; }
-/* The real Yagona mark on a white badge: its navy parts stay visible on the navy panel. */
-.lg-logo-badge {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 52px;
-  height: 52px;
-  border-radius: 15px;
-  background: #fff;
-  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.45);
-}
-.lg-logo-badge img { width: 40px; height: 40px; object-fit: contain; }
-.lg-logo span { display: grid; }
-.lg-logo strong { font-size: 24px; font-weight: 700; line-height: 29px; letter-spacing: -0.4px; }
-.lg-logo small { color: #8fa3d6; font-size: 12px; font-weight: 600; line-height: 14.5px; letter-spacing: 1px; text-transform: uppercase; }
-
-.lg-hero { max-width: 481px; margin-top: auto; }
-.lg-hero h1 { margin: 0; font-size: 44px; font-weight: 800; line-height: 1.1; letter-spacing: -1.4px; }
-.lg-hero p { margin: 15px 0 0; color: #c5d0ee; font-size: 16px; line-height: 1.6; }
-
-.lg-features { display: grid; gap: 18px; margin: 43px 0 0; padding: 0; list-style: none; }
-.lg-features li { display: flex; align-items: center; gap: 14px; }
-.lg-feature-icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.1);
-}
-.lg-feature-icon img { display: block; }
-.lg-features span:last-child { display: grid; gap: 1px; }
-.lg-features strong { font-size: 15px; font-weight: 700; line-height: 18.2px; }
-.lg-features small { color: #a9b7de; font-size: 13px; line-height: 15.7px; }
-
-.lg-brand-copy { margin: 40px 0 0; color: #8fa3d6; font-size: 13px; line-height: 15.7px; }
+/* Signed in: the star of the arch grows over the whole screen (LivingMark, mood "enter"). */
+.lg-screen.is-entering { overflow: clip; }
+.lg-screen.is-entering .lg-brand { z-index: 2; overflow: visible; }
+.lg-screen.is-entering .lg-stage { position: relative; z-index: 1; }
+.lg-name { margin: 0; font-family: "Manrope", var(--lg-font); color: var(--lg-navy); font-size: 24px; font-weight: 800; line-height: 34px; letter-spacing: -0.5px; }
+.lg-stage { flex: 1; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; min-height: 0; padding: 24px 0; }
+.lg-stage .ym { width: min(100%, 460px); height: 100%; max-height: 480px; }
+.lg-hero { max-width: 480px; }
+.lg-hero h1 { margin: 0; font-size: 38px; font-weight: 800; line-height: 1.12; letter-spacing: -1.1px; text-wrap: balance; }
+.lg-hero p { margin: 14px 0 0; color: #4a5a82; font-size: 16px; line-height: 1.55; }
 
 /* ── Right panel ──────────────────────────────────────────── */
 .lg-panel { min-width: 0; background: #fff; }
@@ -116,34 +71,22 @@
 }
 .lg-body-wide { width: min(600px, 100%); }
 
-.lg-logo-tile {
-  display: grid;
-  place-items: center;
-  width: 72px;
-  height: 72px;
-  margin-bottom: 24px;
-  border-radius: 20px;
-  background: #fff;
-  border: 1px solid var(--lg-border, #e3e8f2);
-  box-shadow: 0 10px 24px -14px rgba(20, 39, 94, 0.35);
-}
-.lg-logo-tile img { display: block; width: 52px; height: 52px; object-fit: contain; }
 .lg-title { margin: 0; font-size: 32px; font-weight: 800; line-height: 1.2; letter-spacing: -1px; }
 .lg-title-sm { font-size: 30px; }
-.lg-lead { margin: 8px 0 0; color: var(--lg-muted); font-size: 15px; line-height: 1.25; }
+.lg-lead { margin: 8px 0 0; color: var(--lg-muted); font-size: 16px; line-height: 1.45; }
 
 /* Form */
 .lg-form { display: grid; gap: 18px; margin-top: 25px; }
 .lg-field { display: grid; gap: 7px; }
 .lg-field label,
-.lg-label-row label { color: var(--lg-navy); font-size: 13px; font-weight: 600; line-height: 15.7px; }
+.lg-label-row label { color: var(--lg-navy); font-size: 14px; font-weight: 600; line-height: 18px; }
 .lg-label-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .lg-input {
   position: relative;
   display: flex;
   align-items: center;
-  height: 48px;
-  border: 1px solid var(--lg-line);
+  height: 54px;
+  border: 1px solid #c3cde0;
   border-radius: 12px;
   background: #fff;
   transition: border-color 150ms ease, box-shadow 150ms ease;
@@ -166,7 +109,7 @@
   background: transparent;
   box-shadow: none;
   color: var(--lg-navy);
-  font-size: 14px;
+  font-size: 16px; /* smaller makes iPhones zoom the page */
   outline: none;
 }
 .lg-input input::placeholder { color: var(--lg-soft); }
@@ -249,15 +192,14 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 52px;
+  height: 54px;
   margin-top: 6px;
   border: 0;
   border-radius: 12px;
   background: var(--lg-blue);
   color: #fff;
-  font-size: 15px;
-  font-weight: 600;
-  box-shadow: 0 6px 8px rgba(45, 107, 234, 0.28);
+  font-size: 16px;
+  font-weight: 700;
   cursor: pointer;
   transition: filter 150ms ease, transform 150ms ease;
 }
@@ -274,18 +216,7 @@
 }
 @keyframes lg-spin { to { transform: rotate(360deg); } }
 
-.lg-note {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 28px;
-  padding: 14px 16px;
-  border: 1px solid var(--lg-line-soft);
-  border-radius: 14px;
-  background: #f7f9fc;
-}
-.lg-note img { flex: none; }
-.lg-note p { margin: 0; color: var(--lg-muted); font-size: 13px; line-height: 1.5; }
+.lg-note { margin: 22px 0 0; color: var(--lg-muted); font-size: 14px; line-height: 1.5; }
 .lg-demo { margin: 16px 0 0; color: var(--lg-soft); font-size: 13px; }
 
 .lg-foot {
@@ -405,31 +336,24 @@
 /* ── Tablet & phone ───────────────────────────────────────── */
 @media (max-width: 1100px) {
   .lg-screen { grid-template-columns: minmax(360px, 40%) minmax(0, 1fr); }
-  .lg-brand-inner { padding: 40px; }
-  .lg-hero h1 { font-size: 36px; }
+  .lg-brand { padding: 32px 36px 40px; }
+  .lg-hero h1 { font-size: 30px; }
   .lg-page { padding: 32px 40px; }
 }
 
 @media (max-width: 860px) {
   .lg-screen { grid-template-columns: minmax(0, 1fr); }
-  .lg-brand { position: relative; height: auto; min-height: 0; }
-  .lg-brand-inner { height: auto; padding: 24px 20px 28px; }
-  .lg-arch-outer { right: -150px; bottom: -330px; }
-  .lg-arch-inner { right: -40px; bottom: -280px; }
-  .lg-logo img { width: 40px; height: 40px; }
-  .lg-logo strong { font-size: 20px; line-height: 24px; }
-  .lg-logo small { font-size: 10px; }
-  .lg-hero { margin-top: 28px; }
-  .lg-hero h1 { font-size: 28px; letter-spacing: -0.8px; }
-  .lg-hero p { margin-top: 8px; font-size: 14px; line-height: 1.5; }
-  .lg-features,
-  .lg-brand-copy { display: none; }
+  .lg-brand { position: relative; align-items: center; height: auto; min-height: 0; padding: 26px 20px 40px; }
+  .lg-name { order: 1; margin-top: 10px; font-size: 22px; line-height: 28px; }
+  .lg-stage { flex: none; padding: 0; }
+  .lg-stage .ym { --ym-gate: 220; width: 132px; height: 138px; }
+  .lg-hero { display: none; }
 
-  .lg-panel { margin-top: -16px; border-radius: 20px 20px 0 0; position: relative; z-index: 1; }
+  .lg-panel { margin-top: -20px; border-radius: 20px 20px 0 0; position: relative; z-index: 1; }
   .lg-page { min-height: 0; padding: 8px 20px 24px; }
   .lg-topbar { min-height: 0; padding-top: 12px; }
+  .lg-back { flex: none; gap: 5px; padding: 0 10px 0 8px; white-space: nowrap; }
   .lg-body { width: 100%; max-width: 480px; padding: 20px 0 28px; }
-  .lg-logo-tile { display: none; }
   .lg-title { font-size: 26px; }
   .lg-title-sm { font-size: 24px; }
   .lg-foot { justify-content: center; text-align: center; }
@@ -446,57 +370,4 @@
   .lg-center-meta { grid-column: 2; justify-items: start; }
   .lg-center-meta small { display: none; }
   .lg-center-go { grid-column: 1 / -1; justify-content: center; height: 40px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lg-screen.is-ready > .lg-brand,
-  .lg-screen.is-ready > .lg-panel { animation: none; }
-}
-
-/* ============================================================
-   Nicer background: a deep navy gradient with soft blue / teal light,
-   a quieter girih pattern fading out, glassy arches; a light glow on the right.
-   ============================================================ */
-
-/* Calm and modest: one deep navy with a barely visible shift of tone. */
-.lg-brand {
-  background:
-    radial-gradient(900px 700px at 0% 0%, rgba(45, 107, 234, 0.18), transparent 60%),
-    linear-gradient(180deg, #13255a 0%, #0f1f4d 100%);
-}
-
-.lg-pattern {
-  opacity: 0.18;
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.75) 45%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.75) 45%, transparent 100%);
-}
-
-.lg-arch {
-  opacity: 0.35;
-}
-
-.lg-arch-inner {
-  opacity: 0.45;
-}
-
-/* A soft light line on the panel edge, so the two halves meet cleanly. */
-.lg-brand::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 1px;
-  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.18), transparent);
-  pointer-events: none;
-}
-
-.lg-feature-icon {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-/* Right side: white with a faint blue glow in the corners instead of a flat page. */
-.lg-panel {
-  background: #fff;
 }

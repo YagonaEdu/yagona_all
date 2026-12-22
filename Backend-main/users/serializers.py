@@ -2,12 +2,14 @@ import re
 
 from django.contrib.auth import authenticate
 from rest_framework import serializers
-from rest_framework.exceptions import AuthenticationFailed
+from rest_framework.exceptions import APIException, AuthenticationFailed
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from audit.models import record_platform
 from tenants.models import Membership
 
 from .avatars import AVATAR_KEYS
+from .backends import IdentifierBackend
 from .models import User
 
 
@@ -27,8 +29,9 @@ class UserSerializer(serializers.ModelSerializer):
             "avatar",
             "photo_url",
             "is_superuser",
+            "must_change_password",
         ]
-        read_only_fields = ["id", "is_superuser", "avatar", "photo_url"]
+        read_only_fields = ["id", "is_superuser", "avatar", "photo_url", "must_change_password"]
 
     def get_photo_url(self, obj) -> str | None:
         from core.files import signed_file_url
@@ -90,8 +93,13 @@ class UserProfileUpdateSerializer(serializers.ModelSerializer):
 class TokenSerializer(serializers.Serializer):
     identifier = serializers.CharField()
     password = serializers.CharField(write_only=True, trim_whitespace=False)
+    # Second step, asked for only when the account has it switched on (users/two_factor.py).
+    otp = serializers.CharField(write_only=True, required=False, allow_blank=True, max_length=32)
 
     def validate(self, attrs):
+        from .two_factor import OTPRequired, check_sign_in
+
+        request = self.context.get("request")
         identifier = re.sub(r"\s+", "", attrs["identifier"].strip())
         user = authenticate(
             request=self.context.get("request"),
@@ -99,13 +107,35 @@ class TokenSerializer(serializers.Serializer):
             password=attrs["password"],
         )
         if user is None:
+            self._log_failure(IdentifierBackend()._find_user(identifier), "password")
             raise AuthenticationFailed("Неверный телефон, email или пароль.")
+        try:
+            method = check_sign_in(user, attrs.get("otp"))
+        except OTPRequired:
+            raise
+        except APIException:
+            self._log_failure(user, "code")
+            raise
+        if user.is_superuser:
+            record_platform(
+                actor=user, action="auth.login", request=request, changes={"second_step": method}
+            )
         refresh = RefreshToken.for_user(user)
         return {
             "access": str(refresh.access_token),
             "refresh": str(refresh),
             "user": UserSerializer(user).data,
         }
+
+    def _log_failure(self, user, step):
+        """Failed sign-ins to a platform admin's account are kept in the platform journal."""
+        if user is not None and user.is_superuser:
+            record_platform(
+                actor=user,
+                action="auth.login_failed",
+                request=self.context.get("request"),
+                changes={"step": step},
+            )
 
 
 class LogoutSerializer(serializers.Serializer):
@@ -161,7 +191,8 @@ class ChangePasswordSerializer(serializers.Serializer):
         user = self.context["request"].user
         with transaction.atomic():
             user.set_password(self.validated_data["new_password"])
-            user.save(update_fields=["password"])
+            user.must_change_password = False
+            user.save(update_fields=["password", "must_change_password"])
             # Blacklist every outstanding refresh token for this user (all devices).
             # CHECK_REVOKE_TOKEN already rejects pre-change access tokens via hash_password.
             for outstanding in OutstandingToken.objects.filter(user_id=user.pk).iterator():

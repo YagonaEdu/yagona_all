@@ -1,7 +1,12 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
-from .platform_views import PlatformPlanViewSet, PlatformStudentViewSet, PlatformTenantViewSet
+from .platform_views import (
+    PlatformLogViewSet,
+    PlatformPlanViewSet,
+    PlatformStudentViewSet,
+    PlatformTenantViewSet,
+)
 from .settings_views import (
     TenantAccessView,
     TenantSettingsResetBrandingView,
@@ -15,6 +20,7 @@ router.register("salary-records", SalaryRecordViewSet, basename="salary-records"
 router.register("platform/plans", PlatformPlanViewSet, basename="platform-plans")
 router.register("platform/tenants", PlatformTenantViewSet, basename="platform-tenants")
 router.register("platform/students", PlatformStudentViewSet, basename="platform-students")
+router.register("platform/audit", PlatformLogViewSet, basename="platform-audit")
 
 urlpatterns = router.urls + [
     path("tenant/access", TenantAccessView.as_view(), name="tenant-access"),

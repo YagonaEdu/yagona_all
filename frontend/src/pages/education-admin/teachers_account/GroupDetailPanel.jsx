@@ -23,6 +23,7 @@ import {
   WEEKDAY_FULL,
 } from "./groupHelpers";
 import { IconGroups } from "./tgIcons";
+import { safeHref } from "@/utils/safeUrl";
 
 const TABS = [
   { id: "students", label: "t:tGd.tabStudents" },
@@ -770,7 +771,7 @@ export default function GroupDetailPanel({
                       </p>
                     </div>
                     {row.link ? (
-                      <a href={row.link} target="_blank" rel="noreferrer">
+                      <a href={safeHref(row.link)} target="_blank" rel="noreferrer noopener">
                         {t("common.open")}
                       </a>
                     ) : null}

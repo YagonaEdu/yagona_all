@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { api } from "../api";
+import { changePassword } from "../api";
 import { EmptyState, Field, Notice, PasswordRevealButton, PrimaryButton, Screen } from "../components/ui";
 import { useLanguage } from "../i18n/LanguageContext";
 
-export default function ChangePasswordScreen({ navigation }) {
+// `forced` is the first-login mode: no way back, the app stays closed until the password is changed.
+export default function ChangePasswordScreen({ navigation, forced = false, onDone }) {
   const { t } = useLanguage();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -24,7 +25,11 @@ export default function ChangePasswordScreen({ navigation }) {
     if (Object.keys(found).length) return;
     setBusy(true);
     try {
-      await api.post("/me/password", { current_password: current, new_password: next }, { tenant: false });
+      await changePassword(current, next);
+      if (forced) {
+        onDone?.();
+        return;
+      }
       setDone(true);
     } catch (err) {
       setError(err.message === "NETWORK_TIMEOUT" ? t("noConnection") : err.message);
@@ -42,15 +47,17 @@ export default function ChangePasswordScreen({ navigation }) {
     );
   }
 
+  const back = forced ? undefined : navigation.goBack;
   const reveal = <PasswordRevealButton visible={show} onPress={() => setShow((v) => !v)} />;
 
   return (
     <Screen
-      title={t("changePassword")}
-      onBack={navigation.goBack}
+      title={forced ? t("mustChangePassword") : t("changePassword")}
+      onBack={back}
       footer={<PrimaryButton title={t("save")} onPress={submit} busy={busy} />}
     >
       <Notice>{error}</Notice>
+      {forced ? <Notice tone="info">{t("mustChangePasswordHint")}</Notice> : null}
       <Field
         label={t("currentPassword")}
         value={current}

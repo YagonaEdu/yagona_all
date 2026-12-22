@@ -5,6 +5,7 @@ from rest_framework import status
 from rest_framework.exceptions import MethodNotAllowed, PermissionDenied, ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
 from core.viewsets import TenantModelViewSet, TenantReadOnlyModelViewSet
@@ -71,12 +72,35 @@ class SubscriptionViewSet(NoDeleteMixin, TenantModelViewSet):
         student = linked_student(self.request)
         if student:
             return queryset.filter(student=student)
+        membership = getattr(self.request, "membership", None)
+        if membership and membership.role == Membership.Role.STUDENT:
+            return queryset.none()  # student role without a linked card
         return queryset
+
+
+class TeacherInvoiceSerializer(InvoiceSerializer):
+    """What a teacher sees of a student's invoice: whether and how much is owed, not the
+    price list, the payments or the notes."""
+
+    HIDDEN = ("number", "subscription", "amount", "paid_amount", "description")
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        for name in self.HIDDEN:
+            data.pop(name, None)
+        return data
 
 
 class InvoiceViewSet(NoDeleteMixin, TenantModelViewSet):
     queryset = Invoice.objects.select_related("student", "subscription")
     serializer_class = InvoiceSerializer
+
+    def get_serializer_class(self):
+        membership = getattr(self.request, "membership", None)
+        if membership and membership.role == Membership.Role.TEACHER:
+            return TeacherInvoiceSerializer
+        return super().get_serializer_class()
+
     role_permissions = {
         "list": TEACHER_INVOICE_READ_ROLES,
         "retrieve": TEACHER_INVOICE_READ_ROLES,
@@ -94,6 +118,8 @@ class InvoiceViewSet(NoDeleteMixin, TenantModelViewSet):
         if student:
             return queryset.filter(student=student)
         membership = getattr(self.request, "membership", None)
+        if membership and membership.role == Membership.Role.STUDENT:
+            return queryset.none()  # student role without a linked card
         if membership and membership.role == Membership.Role.TEACHER:
             return queryset.filter(
                 student__enrollments__group__teacher=membership,
@@ -134,8 +160,17 @@ class LedgerViewSet(TenantReadOnlyModelViewSet):
     filterset_fields = ["subscription", "attendance", "kind"]
 
 
+class PaymentWebhookThrottle(AnonRateThrottle):
+    scope = "payment_webhook"
+    rate = "120/min"
+
+    def get_rate(self):
+        return self.rate
+
+
 class PaymentWebhookView(APIView):
     authentication_classes = []
+    throttle_classes = [PaymentWebhookThrottle]
     permission_classes = [AllowAny]
 
     @extend_schema(

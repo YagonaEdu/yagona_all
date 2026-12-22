@@ -28,6 +28,7 @@ export function educationHomePath(slug) {
 export function resolveAuthedHome(session) {
   if (!session?.access) return null;
   if (session.mode === APP_MODES.STUDENT) return "/student";
+  if (session.mode === APP_MODES.PARENT) return "/parent";
   if (session.user?.is_superuser && session.mode === APP_MODES.SUPER_ADMIN) {
     return "/super";
   }

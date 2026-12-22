@@ -66,10 +66,14 @@ class Tenant(UUIDModel, TimeStampedModel):
     includes_crm = models.BooleanField(default=True)
     includes_app = models.BooleanField(default=True)
 
-    # AI access, set by the platform admin. Empty limit = no monthly cap.
+    # AI access, set by the platform admin. A new centre gets a sane cap; empty = no cap.
     ai_enabled = models.BooleanField(default=True, db_default=True)
-    ai_monthly_token_limit = models.PositiveIntegerField(null=True, blank=True)
-    ai_monthly_request_limit = models.PositiveIntegerField(null=True, blank=True)
+    ai_monthly_token_limit = models.PositiveIntegerField(
+        null=True, blank=True, default=2_000_000
+    )
+    ai_monthly_request_limit = models.PositiveIntegerField(
+        null=True, blank=True, default=3000
+    )
 
     # Branding
     logo = models.FileField(upload_to="tenants/logos/", blank=True, null=True)
@@ -138,6 +142,7 @@ class Membership(UUIDModel, TimeStampedModel):
         TEACHER = "teacher", "Teacher"
         ACCOUNTANT = "accountant", "Accountant"
         STUDENT = "student", "Student"
+        PARENT = "parent", "Parent"
 
     class PaymentType(models.TextChoices):
         FIXED = "fixed", "Fixed salary"
@@ -168,6 +173,10 @@ class Membership(UUIDModel, TimeStampedModel):
 
     def __str__(self):
         return f"{self.user} - {self.tenant} ({self.role})"
+
+
+# Learners and their families: not staff, never counted or listed as staff.
+NON_STAFF_ROLES = (Membership.Role.STUDENT, Membership.Role.PARENT)
 
 
 class SalaryRecord(UUIDModel, TimeStampedModel):

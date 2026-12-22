@@ -13,7 +13,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.test import APIClient
 
 from tenants.models import Membership
-from tests.test_security import PDF, PW, client_for, login, member
+from tests.security.test_security import PDF, PW, client_for, login, member
 from users.models import User
 
 

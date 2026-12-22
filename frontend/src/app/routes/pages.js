@@ -57,6 +57,15 @@ export const CentersPage = lazy(() => import("@/pages/super-admin/CentersPage"))
 export const PlatformStudentsPage = lazy(() => import("@/pages/super-admin/StudentsPage"));
 export const PlansPage = lazy(() => import("@/pages/super-admin/PlansPage"));
 export const LicensesPage = lazy(() => import("@/pages/super-admin/LicensesPage"));
+export const PlatformSecurityPage = lazy(() => import("@/pages/super-admin/SecurityPage"));
 export const WalletPage = lazy(() => import("@/pages/super-admin/WalletPage"));
 export const AnalyticsPage = lazy(() => import("@/pages/super-admin/AnalyticsPage"));
 export const PlatformAIPage = lazy(() => import("@/pages/super-admin/AIUsagePage"));
+
+export const ParentHomePage = lazy(() => import("@/pages/parent/HomePage"));
+export const ParentSchedulePage = lazy(() => import("@/pages/parent/SchedulePage"));
+export const ParentProgressPage = lazy(() => import("@/pages/parent/ProgressPage"));
+export const ParentHomeworkPage = lazy(() => import("@/pages/parent/HomeworkPage"));
+export const ParentPaymentsPage = lazy(() => import("@/pages/parent/PaymentsPage"));
+export const ParentNotificationsPage = lazy(() => import("@/pages/parent/NotificationsPage"));
+export const ParentProfilePage = lazy(() => import("@/pages/parent/ProfilePage"));

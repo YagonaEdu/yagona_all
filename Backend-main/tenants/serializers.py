@@ -19,7 +19,7 @@ from .entitlements import (
     resolve_tenant_license_status,
     tenant_has_feature,
 )
-from .models import Membership, PlatformPlan, SalaryRecord, Tenant, TenantDocument
+from .models import NON_STAFF_ROLES, Membership, PlatformPlan, SalaryRecord, Tenant, TenantDocument
 from .services import provision_center, update_center
 
 
@@ -103,8 +103,8 @@ class StaffSerializer(serializers.ModelSerializer):
         actor = getattr(request, "membership", None)
         new_role = attrs.get("role", instance.role)
         new_active = attrs.get("is_active", instance.is_active)
-        if new_role == Membership.Role.STUDENT:
-            raise serializers.ValidationError({"role": "Сотрудника нельзя сделать учеником."})
+        if new_role in NON_STAFF_ROLES:
+            raise serializers.ValidationError({"role": "Сотрудника нельзя сделать учеником или родителем."})
         changes_access = new_role != instance.role or new_active != instance.is_active
         if changes_access and actor is not None and actor.id == instance.id:
             raise serializers.ValidationError(
@@ -149,7 +149,7 @@ class StaffCreateSerializer(serializers.Serializer):
     last_name = serializers.CharField(required=False, allow_blank=True, max_length=150)
     role = serializers.ChoiceField(
         choices=[
-            choice for choice in Membership.Role.choices if choice[0] != Membership.Role.STUDENT
+            choice for choice in Membership.Role.choices if choice[0] not in NON_STAFF_ROLES
         ]
     )
     position = serializers.CharField(required=False, allow_blank=True, max_length=150)
@@ -197,8 +197,9 @@ class StaffCreateSerializer(serializers.Serializer):
         if user is not None and (
             user.is_superuser
             or user.is_staff
-            # A student's login (here or in another centre) never becomes staff by a typed contact.
-            or Membership.objects.filter(user=user, role=Membership.Role.STUDENT).exists()
+            # A student's or parent's login (here or in another centre) never becomes staff by a
+            # typed contact.
+            or Membership.objects.filter(user=user, role__in=NON_STAFF_ROLES).exists()
         ):
             # Platform accounts are never attached to a centre from the outside.
             raise serializers.ValidationError({"email": "Этот контакт нельзя добавить."})
@@ -218,6 +219,8 @@ class StaffCreateSerializer(serializers.Serializer):
                 password=password,
                 first_name=validated_data.get("first_name") or "",
                 last_name=validated_data.get("last_name") or "",
+                # The owner/admin chose this password for them: they replace it at first sign-in.
+                must_change_password=True,
             )
         membership, created = Membership.objects.get_or_create(
             tenant=tenant,
@@ -310,8 +313,8 @@ class SalaryRecordSerializer(serializers.ModelSerializer):
         tenant = self.context["request"].tenant
         if membership.tenant_id != tenant.id:
             raise serializers.ValidationError("Staff member not found in this tenant.")
-        if membership.role == Membership.Role.STUDENT:
-            raise serializers.ValidationError("Cannot assign salary to a student membership.")
+        if membership.role in NON_STAFF_ROLES:
+            raise serializers.ValidationError("Cannot assign salary to a student or parent.")
         return membership
 
     def validate(self, attrs):
@@ -351,6 +354,14 @@ class SalaryRecordSerializer(serializers.ModelSerializer):
         return record
 
 
+def validate_owner_password(value):
+    try:
+        validate_password(value)
+    except DjangoValidationError as exc:
+        raise serializers.ValidationError(list(exc.messages)) from None
+    return value
+
+
 class PlatformOwnerSerializer(serializers.Serializer):
     email = serializers.EmailField(allow_null=True, required=False)
     phone = serializers.CharField(allow_null=True, required=False)
@@ -358,6 +369,12 @@ class PlatformOwnerSerializer(serializers.Serializer):
 
 
 class PlatformDocumentSerializer(serializers.ModelSerializer):
+    # A signed short-lived link: contracts and passports have no public address.
+    file = serializers.SerializerMethodField()
+
+    def get_file(self, obj) -> str | None:
+        return signed_file_url(obj, request=self.context.get("request"))
+
     class Meta:
         model = TenantDocument
         fields = ["id", "kind", "title", "file", "original_name", "created_at"]
@@ -419,11 +436,12 @@ class PlatformTenantSerializer(serializers.ModelSerializer):
         data = super().to_representation(instance)
         data["license_status"] = instance.license_status
         data.pop("owner_password", None)
-        owner = (
-            Membership.objects.filter(tenant=instance, role=Membership.Role.OWNER, is_active=True)
-            .select_related("user")
-            .first()
-        )
+        owners = getattr(instance, "active_owners", None)
+        if owners is None:
+            owners = Membership.objects.filter(
+                tenant=instance, role=Membership.Role.OWNER, is_active=True
+            ).select_related("user")[:1]
+        owner = owners[0] if owners else None
         if owner:
             data["owner"] = {
                 "email": owner.user.email,
@@ -466,6 +484,9 @@ class PlatformTenantCreateSerializer(serializers.Serializer):
 
     def validate_plan(self, value):
         return validate_platform_plan_code(value) if value else value
+
+    def validate_owner_password(self, value):
+        return validate_owner_password(value)
 
     def validate(self, attrs):
         licensed_from = attrs.get("licensed_from")
@@ -558,12 +579,13 @@ class PlatformTenantUpdateSerializer(serializers.Serializer):
     )
 
     def validate_plan(self, value):
-        return validate_platform_plan_code(value) if value else value
+        # A centre stays on a plan that was later switched off: only a new choice is checked.
+        if not value or (self.instance is not None and value == self.instance.plan):
+            return value
+        return validate_platform_plan_code(value)
 
     def validate_owner_password(self, value):
-        if value and len(value) < 8:
-            raise serializers.ValidationError("Пароль не короче 8 символов.")
-        return value or None
+        return validate_owner_password(value) if value else None
 
     def validate(self, attrs):
         instance = getattr(self, "instance", None)
@@ -765,13 +787,7 @@ class TenantSettingsSerializer(serializers.ModelSerializer):
         return value
 
     def get_logo_url(self, obj) -> str | None:
-        if not obj.logo:
-            return None
-        request = self.context.get("request")
-        url = obj.logo.url
-        if request:
-            return request.build_absolute_uri(url)
-        return url
+        return signed_file_url(obj, "logo", request=self.context.get("request"))
 
     @extend_schema_field(OpenApiTypes.OBJECT)
     def get_subscription(self, obj):
@@ -864,7 +880,7 @@ class TenantSettingsSerializer(serializers.ModelSerializer):
         students = Student.objects.filter(tenant=obj, status=Student.Status.ACTIVE).count()
         staff = (
             Membership.objects.filter(tenant=obj, is_active=True)
-            .exclude(role=Membership.Role.STUDENT)
+            .exclude(role__in=NON_STAFF_ROLES)
             .count()
         )
         return {

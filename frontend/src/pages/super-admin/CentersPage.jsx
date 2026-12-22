@@ -1,17 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Banner,
   Badge,
   Button,
   DataTable,
   Field,
-  FiltersBar,
   PageHeader,
-  StatCard,
   TextAction,
 } from "@/components/ui";
-import { CYCLE_LABELS, LICENSE_LABELS, PLAN_LABELS } from "@/constants";
+import { CYCLE_LABELS, LICENSE_LABELS } from "@/constants";
 import {
   createPlatformTenant,
   enterEducationCenter,
@@ -30,7 +28,10 @@ import {
   money,
 } from "@/utils/format";
 import { educationHomePath } from "@/utils/routes";
-import { LoadingState, pending } from "./saUi";
+import { countByStatus, planName } from "./platform";
+import { LoadingState, Tabs, useConfirm } from "./saUi";
+import TariffDialog, { planChoices, planDefaults } from "./TariffDialog";
+import { safeHref } from "@/utils/safeUrl";
 
 const STEPS = [
   { id: 1, title: "Центр", hint: "Юр. данные" },
@@ -46,23 +47,6 @@ const DOC_KIND_LABELS = {
   other: "Доп. документ",
 };
 
-const PLAN_OPTIONS = [
-  { value: "trial", label: "Пробный", hint: "14 дней" },
-  { value: "start", label: "Старт", hint: "Базовый пакет" },
-  { value: "business", label: "Бизнес", hint: "Полный пакет" },
-];
-
-function planOptionsFromCatalog(plans) {
-  if (!plans?.length) return PLAN_OPTIONS;
-  return plans
-    .filter((item) => item.is_active)
-    .map((item) => ({
-      value: item.code,
-      label: item.name,
-      hint: item.description || (item.is_trial ? "Пробный" : money(item.default_monthly_price)),
-    }));
-}
-
 const emptyForm = {
   name: "",
   slug: "",
@@ -77,9 +61,9 @@ const emptyForm = {
   owner_password: "",
   owner_first_name: "",
   owner_last_name: "",
-  plan: "business",
+  plan: "",
   billing_cycle: "yearly",
-  monthly_price: "1500000",
+  monthly_price: "0",
   licensed_until: "",
   includes_crm: true,
   includes_app: true,
@@ -88,20 +72,22 @@ const emptyForm = {
   notes: "",
 };
 
+const CLEARABLE = new Set([
+  "legal_address",
+  "city",
+  "contact_phone",
+  "director_name",
+  "owner_email",
+  "owner_phone",
+  "owner_last_name",
+  "notes",
+]);
+
 const emptyFiles = {
   contract_file: null,
   license_file: null,
   passport_file: null,
   other_file: null,
-};
-
-const emptyTariff = {
-  plan: "business",
-  billing_cycle: "yearly",
-  monthly_price: "0",
-  licensed_until: "",
-  includes_crm: true,
-  includes_app: true,
 };
 
 function splitOwnerName(name = "") {
@@ -147,27 +133,9 @@ function tenantToForm(tenant) {
   };
 }
 
-function tenantToTariff(tenant) {
-  return {
-    plan: tenant.plan || "business",
-    billing_cycle: tenant.billing_cycle || "yearly",
-    monthly_price: tenant.monthly_price != null ? String(tenant.monthly_price) : "0",
-    licensed_until: toDateInput(tenant.licensed_until),
-    includes_crm: tenant.includes_crm !== false,
-    includes_app: tenant.includes_app !== false,
-  };
-}
-
 function hasContractFile(documents = [], deleteDocIds = [], newFile = null) {
   if (newFile) return true;
   return documents.some((doc) => doc.kind === "contract" && !deleteDocIds.includes(doc.id));
-}
-
-function productsOf(row) {
-  const items = [];
-  if (row.includes_crm) items.push("CRM");
-  if (row.includes_app) items.push("приложение");
-  return items.length ? items.join(" + ") : "—";
 }
 
 function ProductChips({ row }) {
@@ -179,7 +147,7 @@ function ProductChips({ row }) {
   );
 }
 
-function FileDrop({ label, hint, file, onChange, accept = ".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp" }) {
+function FileDrop({ label, hint, file, onChange, accept = ".pdf,.doc,.docx,.jpg,.jpeg,.png" }) {
   return (
     <label className={`file-drop${file ? " has-file" : ""}`}>
       <input
@@ -238,7 +206,9 @@ export default function CentersPage() {
   const [productFilter, setProductFilter] = useState("all");
   const [planFilter, setPlanFilter] = useState("all");
   const [tariffTarget, setTariffTarget] = useState(null);
-  const [tariff, setTariff] = useState(emptyTariff);
+  const [confirmNode, confirm] = useConfirm();
+  // The form as it was opened: closing asks first only when something was typed.
+  const initialForm = useRef(emptyForm);
   const [loading, setLoading] = useState(true);
 
   async function load() {
@@ -263,10 +233,11 @@ export default function CentersPage() {
   }, []);
 
   useEffect(() => {
-    if (searchParams.get("new") !== "1") return;
+    // Wait for the catalogue: a new centre starts on a real plan with its price.
+    if (searchParams.get("new") !== "1" || loading) return;
     openCreateWizard();
     setSearchParams({}, { replace: true });
-  }, [searchParams, setSearchParams]);
+  }, [searchParams, setSearchParams, loading]);
 
   useEffect(() => {
     const id = searchParams.get("id");
@@ -279,16 +250,16 @@ export default function CentersPage() {
   }, [searchParams, tenants, setSearchParams]);
 
   useEffect(() => {
-    if (!openWizard && !selected && !tariffTarget) return undefined;
+    // The tariff dialog closes itself on Escape.
+    if ((!openWizard && !selected) || tariffTarget) return undefined;
     function onKey(event) {
       if (event.key !== "Escape") return;
-      if (openWizard) resetWizard();
-      else if (tariffTarget) closeTariff();
+      if (openWizard) closeWizard();
       else setSelected(null);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [openWizard, selected, tariffTarget]);
+  });
 
   function setField(key, value) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -326,6 +297,8 @@ export default function CentersPage() {
       if (!form.includes_crm && !form.includes_app) {
         next.products = "Выберите CRM и/или приложение";
       }
+      if (!(Number(form.monthly_price || 0) >= 0)) next.monthly_price = "Цена должна быть числом";
+      if (isEdit && !form.licensed_until) next.licensed_until = "Укажите, до какого числа оплачено";
     }
     if (current === 4) {
       if (!form.contract_number.trim()) next.contract_number = "Укажите номер договора";
@@ -384,9 +357,31 @@ export default function CentersPage() {
     setDeleteDocIds([]);
   }
 
+  async function closeWizard() {
+    const changed =
+      JSON.stringify(form) !== JSON.stringify(initialForm.current) ||
+      Object.values(files).some(Boolean) ||
+      deleteDocIds.length > 0;
+    if (changed) {
+      const yes = await confirm({
+        title: "Закрыть без сохранения?",
+        body: "Введённые данные пропадут.",
+        action: "Закрыть",
+        danger: true,
+      });
+      if (!yes) return;
+    }
+    setError("");
+    resetWizard();
+  }
+
   function openCreateWizard() {
+    const first = plans.find((item) => item.is_active && !item.is_trial) || plans[0];
+    const start = { ...emptyForm, ...(first ? planDefaults(plans, first.code) : {}) };
+    initialForm.current = start;
+    setError("");
     setSelected(null);
-    setForm(emptyForm);
+    setForm(start);
     setFiles(emptyFiles);
     setStep(1);
     setWizardMode("create");
@@ -401,7 +396,8 @@ export default function CentersPage() {
     setInfo("");
     try {
       const full = await getPlatformTenant(row.id);
-      setForm(tenantToForm(full));
+      initialForm.current = tenantToForm(full);
+      setForm(initialForm.current);
       setFiles(emptyFiles);
       setStep(1);
       setWizardMode("edit");
@@ -425,6 +421,13 @@ export default function CentersPage() {
 
   async function removeDocument(docId) {
     if (!selected) return;
+    const yes = await confirm({
+      title: "Удалить документ?",
+      body: "Файл удалится навсегда, вернуть его будет нельзя.",
+      action: "Удалить",
+      danger: true,
+    });
+    if (!yes) return;
     setError("");
     try {
       const updated = await updatePlatformTenant(selected.id, {
@@ -453,7 +456,7 @@ export default function CentersPage() {
     }
   }
 
-  function buildPayload() {
+  function buildPayload(isEdit) {
     const payload = new FormData();
     const fields = {
       ...form,
@@ -464,7 +467,9 @@ export default function CentersPage() {
     };
     Object.entries(fields).forEach(([key, value]) => {
       if (key === "owner_password" && !value) return;
-      if (value !== "" && value != null) payload.append(key, value);
+      // An emptied text field must reach the server, or the old value would silently stay.
+      const cleared = isEdit && value === "" && CLEARABLE.has(key);
+      if (cleared || (value !== "" && value != null)) payload.append(key, value);
     });
     Object.entries(files).forEach(([key, file]) => {
       if (file) payload.append(key, file);
@@ -486,11 +491,11 @@ export default function CentersPage() {
     setInfo("");
     setBusy(true);
     try {
-      const created = await createPlatformTenant(buildPayload());
+      const created = await createPlatformTenant(buildPayload(false));
       const login = created.owner?.email || created.owner?.phone || "";
       setInfo(
         created.owner_password
-          ? `Клиент «${created.name}» подключён. Owner: ${login} / ${created.owner_password}`
+          ? `Клиент «${created.name}» подключён. Вход владельца: ${login} / ${created.owner_password}`
           : `Клиент «${created.name}» подключён. Договор ${created.contract_number || ""} закреплён.`,
       );
       resetWizard();
@@ -514,7 +519,7 @@ export default function CentersPage() {
     setInfo("");
     setBusy(true);
     try {
-      const updated = await updatePlatformTenant(editingId, buildPayload());
+      const updated = await updatePlatformTenant(editingId, buildPayload(true));
       setInfo(`Изменения по «${updated.name}» сохранены.`);
       resetWizard();
       await load();
@@ -526,112 +531,71 @@ export default function CentersPage() {
     }
   }
 
-  async function toggleActive(row) {
+  /** One change of one centre: saves it, refreshes the list and the open card. */
+  async function change(row, payload, message) {
     setError("");
+    setInfo("");
     try {
-      await patchPlatformTenant(row.id, { is_active: !row.is_active });
+      const updated = await patchPlatformTenant(row.id, payload);
+      if (selected?.id === row.id) setSelected(updated);
+      setInfo(`«${row.name}»: ${message}`);
       await load();
-      if (selected?.id === row.id) {
-        const full = await getPlatformTenant(row.id);
-        setSelected(full);
-      }
     } catch (err) {
       setError(err.message);
     }
   }
 
-  async function extendLicense(row) {
-    setError("");
-    try {
-      await patchPlatformTenant(row.id, {
-        licensed_until: addDays(row.licensed_until, 30),
-        is_active: true,
+  async function toggleActive(row) {
+    if (row.is_active) {
+      const yes = await confirm({
+        title: `Отключить «${row.name}»?`,
+        body: `Сотрудники, ученики и родители центра (учеников: ${row.student_count ?? 0}) сразу потеряют доступ. Данные сохранятся, центр можно включить обратно.`,
+        action: "Отключить",
+        danger: true,
       });
-      await load();
-      if (selected?.id === row.id) {
-        const full = await getPlatformTenant(row.id);
-        setSelected(full);
-      }
-      if (tariffTarget?.id === row.id) {
-        const full = await getPlatformTenant(row.id);
-        setTariffTarget(full);
-        setTariff(tenantToTariff(full));
-      }
-    } catch (err) {
-      setError(err.message);
+      if (!yes) return;
     }
+    await change(row, { is_active: !row.is_active }, row.is_active ? "отключён" : "включён");
+  }
+
+  function extendLicense(row) {
+    const until = addDays(row.licensed_until, 30);
+    return change(row, { licensed_until: until }, `оплачено до ${formatDate(until)}`);
+  }
+
+  const closeTariff = useCallback(() => setTariffTarget(null), []);
+
+  async function onTariffSaved(updated) {
+    setTariffTarget(null);
+    setInfo(`«${updated.name}»: тариф сохранён`);
+    if (selected) setSelected(updated);
+    await load();
+  }
+
+  async function toggleProduct(row, key) {
+    const on = row[key] !== false;
+    const other = key === "includes_crm" ? "includes_app" : "includes_crm";
+    if (on && row[other] === false) {
+      setError("Нужно оставить хотя бы CRM или приложение");
+      return;
+    }
+    const title = key === "includes_crm" ? "CRM" : "Приложение";
+    if (on) {
+      const yes = await confirm({
+        title: `Отключить: ${title}?`,
+        body: `У центра «${row.name}» этот продукт сразу перестанет работать. Данные сохранятся.`,
+        action: "Отключить",
+        danger: true,
+      });
+      if (!yes) return;
+    }
+    await change(row, { [key]: !on }, `${title} ${on ? "отключено" : "подключено"}`);
   }
 
   function openTariff(row) {
     setError("");
-    setSelected(null);
-    setTariffTarget(row);
-    setTariff(tenantToTariff(row));
-  }
-
-  function closeTariff() {
-    setTariffTarget(null);
-    setTariff(emptyTariff);
-  }
-
-  function setTariffField(key, value) {
-    setTariff((prev) => ({ ...prev, [key]: value }));
-  }
-
-  async function saveTariff(event) {
-    event.preventDefault();
-    if (!tariffTarget) return;
-    if (!tariff.includes_crm && !tariff.includes_app) {
-      setError("Выберите CRM и/или приложение");
-      return;
-    }
-    setError("");
     setInfo("");
-    setBusy(true);
-    try {
-      const updated = await patchPlatformTenant(tariffTarget.id, {
-        plan: tariff.plan,
-        billing_cycle: tariff.billing_cycle,
-        monthly_price: tariff.monthly_price || "0",
-        licensed_until: tariff.licensed_until || null,
-        includes_crm: tariff.includes_crm,
-        includes_app: tariff.includes_app,
-        is_active: true,
-      });
-      setInfo(`Тариф «${updated.name}» обновлён: ${PLAN_LABELS[updated.plan] || updated.plan}.`);
-      closeTariff();
-      await load();
-      setSelected(updated);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function toggleProduct(row, key) {
-    const nextCrm = key === "includes_crm" ? !row.includes_crm : row.includes_crm !== false;
-    const nextApp = key === "includes_app" ? !row.includes_app : row.includes_app !== false;
-    if (!nextCrm && !nextApp) {
-      setError("Нужно оставить хотя бы CRM или приложение");
-      return;
-    }
-    setError("");
-    try {
-      const updated = await patchPlatformTenant(row.id, {
-        includes_crm: nextCrm,
-        includes_app: nextApp,
-      });
-      await load();
-      if (selected?.id === row.id) setSelected(updated);
-      if (tariffTarget?.id === row.id) {
-        setTariffTarget(updated);
-        setTariff(tenantToTariff(updated));
-      }
-      setInfo(`«${row.name}»: ${productsOf(updated)}`);
-    } catch (err) {
-      setError(err.message);
-    }
+    setTariffTarget(row);
   }
 
   function openCenter(row) {
@@ -639,22 +603,7 @@ export default function CentersPage() {
     navigate(educationHomePath(row.slug));
   }
 
-  const planChoices = useMemo(() => planOptionsFromCatalog(plans), [plans]);
-  const paid = tenants.filter((row) => row.license_status === "active").length;
-  const expired = tenants.filter((row) => row.license_status === "expired").length;
-  const trial = tenants.filter((row) => row.license_status === "trial").length;
-  const suspended = tenants.filter((row) => row.license_status === "suspended").length;
-  const withCrm = tenants.filter((row) => row.includes_crm).length;
-  const withApp = tenants.filter((row) => row.includes_app).length;
-  const fullPack = tenants.filter((row) => row.includes_crm && row.includes_app).length;
-  const planCounts = useMemo(() => {
-    const counts = { trial: 0, start: 0, business: 0 };
-    tenants.forEach((row) => {
-      if (counts[row.plan] != null) counts[row.plan] += 1;
-      else counts[row.plan] = 1;
-    });
-    return counts;
-  }, [tenants]);
+  const counts = countByStatus(tenants);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -689,140 +638,136 @@ export default function CentersPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Платформа"
         title="Учебные центры"
-        subtitle="Клиенты, тарифные планы и подключённые продукты (CRM / приложение)."
-        actions={
-          <div className="actions">
-            <Link className="btn secondary" to="/super/plans">
-              Тарифы
-            </Link>
-            <Link className="btn secondary" to="/super">
-              Обзор
-            </Link>
-            <Button type="button" onClick={openCreateWizard}>
-              Подключить центр
-            </Button>
-          </div>
-        }
+        actions={<Button onClick={openCreateWizard}>Подключить центр</Button>}
       />
-      {!openWizard && !tariffTarget ? (
+      {!openWizard && !tariffTarget && !selected ? (
         <>
           <Banner>{error}</Banner>
           <Banner tone="ok">{info}</Banner>
         </>
       ) : null}
 
-      <section className="section-block">
-        <div className="section-head">
-          <h3>Сводка</h3>
-        </div>
-        <div className="grid cols-4">
-          <button type="button" className="stat-hit" onClick={() => setStatusFilter("all")}>
-            <StatCard label="Клиенты" value={pending(loading, tenants.length)} hint="Все центры" />
-          </button>
-          <button type="button" className="stat-hit" onClick={() => setStatusFilter("active")}>
-            <StatCard label="Оплачено" value={pending(loading, paid)} hint="Фильтр: оплачен" />
-          </button>
-          <button type="button" className="stat-hit" onClick={() => setStatusFilter("expired")}>
-            <StatCard label="Истекло" value={pending(loading, expired)} hint="Фильтр: истекло" />
-          </button>
-          <button type="button" className="stat-hit" onClick={() => setStatusFilter("trial")}>
-            <StatCard label="Пробный" value={pending(loading, trial)} hint={`Отключено: ${suspended}`} />
-          </button>
-        </div>
-      </section>
-
-      <section className="section-block">
-        <div className="section-head">
-          <h3>Тарифные планы</h3>
-          <Link className="text-action" to="/super/plans">
-            Создать / изменить тарифы
-          </Link>
-        </div>
-        <div className="plan-board">
-          {planChoices.map((plan) => (
-            <button
-              key={plan.value}
-              type="button"
-              className={`plan-card${planFilter === plan.value ? " is-active" : ""}`}
-              onClick={() => setPlanFilter(planFilter === plan.value ? "all" : plan.value)}
+      <section className="card">
+        <div className="sa-toolbar">
+          <Tabs
+            label="Статус лицензии"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            items={[
+              { value: "all", label: "Все", count: tenants.length },
+              { value: "active", label: "Оплачены", count: counts.active },
+              { value: "trial", label: "Пробные", count: counts.trial },
+              { value: "expired", label: "Истекли", count: counts.expired },
+              { value: "suspended", label: "Отключены", count: counts.suspended },
+            ]}
+          />
+          <div className="sa-filters">
+            <select
+              aria-label="Тариф"
+              value={planFilter}
+              onChange={(event) => setPlanFilter(event.target.value)}
             >
-              <span className="plan-card-label">{plan.label}</span>
-              <strong>{pending(loading, planCounts[plan.value] || 0)}</strong>
-              <span className="muted">{plan.hint}</span>
-            </button>
-          ))}
-          <button
-            type="button"
-            className={`plan-card${productFilter === "full" ? " is-active" : ""}`}
-            onClick={() => setProductFilter(productFilter === "full" ? "all" : "full")}
-          >
-            <span className="plan-card-label">Полный пакет</span>
-            <strong>{pending(loading, fullPack)}</strong>
-            <span className="muted">CRM + приложение</span>
-          </button>
-        </div>
-        <div className="product-summary">
-          <button
-            type="button"
-            className={`product-chip is-btn${productFilter === "crm" ? " is-on" : ""}`}
-            onClick={() => setProductFilter(productFilter === "crm" ? "all" : "crm")}
-          >
-            CRM · {withCrm}
-          </button>
-          <button
-            type="button"
-            className={`product-chip is-btn${productFilter === "app" ? " is-on" : ""}`}
-            onClick={() => setProductFilter(productFilter === "app" ? "all" : "app")}
-          >
-            Приложение · {withApp}
-          </button>
-        </div>
-      </section>
-
-      <FiltersBar>
-        <div className="grid cols-4" style={{ gap: 10, alignItems: "end" }}>
-          <Field label="Поиск">
-            <input
-              className="sa-search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Название, город, договор, email…"
-            />
-          </Field>
-          <Field label="Лицензия">
-            <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-              <option value="all">Все статусы</option>
-              <option value="active">Оплачен</option>
-              <option value="trial">Пробный</option>
-              <option value="expired">Истекло</option>
-              <option value="suspended">Отключён</option>
-            </select>
-          </Field>
-          <Field label="Тарифный план">
-            <select value={planFilter} onChange={(event) => setPlanFilter(event.target.value)}>
               <option value="all">Все тарифы</option>
-              {planChoices.map((plan) => (
-                <option key={plan.value} value={plan.value}>
-                  {plan.label}
+              {plans.map((plan) => (
+                <option key={plan.code} value={plan.code}>
+                  {plan.name}
                 </option>
               ))}
             </select>
-          </Field>
-          <Field label="Подключено">
-            <select value={productFilter} onChange={(event) => setProductFilter(event.target.value)}>
+            <select
+              aria-label="Продукты"
+              value={productFilter}
+              onChange={(event) => setProductFilter(event.target.value)}
+            >
               <option value="all">Все продукты</option>
-              <option value="full">CRM + приложение</option>
-              <option value="crm">Есть CRM</option>
-              <option value="app">Есть приложение</option>
+              <option value="full">CRM и приложение</option>
               <option value="crm_only">Только CRM</option>
               <option value="app_only">Только приложение</option>
             </select>
-          </Field>
+            <input
+              className="sa-search"
+              type="search"
+              aria-label="Поиск центра"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Название, договор, владелец"
+            />
+          </div>
         </div>
-        {(query || statusFilter !== "all" || productFilter !== "all" || planFilter !== "all") && (
-          <div className="filters-actions" style={{ marginTop: 10 }}>
+        {loading ? (
+          <LoadingState />
+        ) : (
+          <DataTable
+            rows={filtered}
+            empty={
+              tenants.length
+                ? "Ничего не найдено. Измените поиск или фильтры."
+                : "Центров пока нет. Подключите первый."
+            }
+            onRowClick={openDetails}
+            columns={[
+              {
+                key: "name",
+                title: "Центр",
+                render: (row) => (
+                  <div className="center-cell">
+                    <strong>{row.name}</strong>
+                    <span>{[row.city, `/${row.slug}`].filter(Boolean).join(" · ")}</span>
+                  </div>
+                ),
+              },
+              {
+                key: "plan",
+                title: "Тариф",
+                render: (row) => (
+                  <div className="center-cell is-plain">
+                    <strong>{planName(row.plan, plans)}</strong>
+                    <span>{money(row.monthly_price, row.currency || "UZS")} / мес</span>
+                  </div>
+                ),
+              },
+              {
+                key: "products",
+                title: "Продукты",
+                render: (row) => <ProductChips row={row} />,
+              },
+              {
+                key: "licensed_until",
+                title: "Оплачено до",
+                render: (row) => formatDate(row.licensed_until),
+              },
+              { key: "student_count", title: "Ученики", align: "right" },
+              {
+                key: "license_status",
+                title: "Статус",
+                render: (row) => (
+                  <Badge value={row.license_status} label={LICENSE_LABELS[row.license_status]} />
+                ),
+              },
+              {
+                key: "actions",
+                title: "",
+                stopRowClick: true,
+                render: (row) => (
+                  <div className="table-actions">
+                    <Button className="secondary compact" onClick={() => openTariff(row)}>
+                      Тариф
+                    </Button>
+                    <Button className="secondary compact" onClick={() => openCenter(row)}>
+                      Кабинет
+                    </Button>
+                  </div>
+                ),
+              },
+            ]}
+          />
+        )}
+        {!loading && filtered.length !== tenants.length ? (
+          <div className="sa-foot-note">
+            <span>
+              Показано {filtered.length} из {tenants.length}
+            </span>
             <TextAction
               onClick={() => {
                 setQuery("");
@@ -834,127 +779,26 @@ export default function CentersPage() {
               Сбросить фильтры
             </TextAction>
           </div>
-        )}
-      </FiltersBar>
-
-      <section className="card">
-        <div className="section-head">
-          <h3>Клиенты</h3>
-          <span className="muted">
-            {loading
-              ? "Загрузка…"
-              : filtered.length === tenants.length
-                ? `${tenants.length} центров`
-                : `${filtered.length} из ${tenants.length}`}
-          </span>
-        </div>
-        {loading ? (
-          <LoadingState />
-        ) : (
-          <DataTable
-            rows={filtered}
-            empty={
-              tenants.length
-                ? "Ничего не найдено — сбросьте фильтр или поиск"
-                : "Клиентов пока нет — нажмите «Подключить центр»"
-            }
-            onRowClick={openDetails}
-            columns={[
-              {
-                key: "name",
-                title: "Центр",
-                render: (row) => (
-                  <div className="center-cell">
-                    <strong>{row.name}</strong>
-                    <span>
-                      {[row.city, row.slug ? `/${row.slug}` : ""].filter(Boolean).join(" · ") || "—"}
-                    </span>
-                  </div>
-                ),
-              },
-              {
-                key: "plan",
-                title: "Тариф",
-                render: (row) => (
-                  <div className="center-cell">
-                    <strong>{PLAN_LABELS[row.plan] || row.plan}</strong>
-                    <span>
-                      {CYCLE_LABELS[row.billing_cycle] || row.billing_cycle} ·{" "}
-                      {money(row.monthly_price, row.currency || "UZS")}
-                    </span>
-                  </div>
-                ),
-              },
-              {
-                key: "products",
-                title: "Подключено",
-                render: (row) => <ProductChips row={row} />,
-              },
-              {
-                key: "licensed_until",
-                title: "Оплачено до",
-                render: (row) => formatDate(row.licensed_until),
-              },
-              { key: "student_count", title: "Ученики" },
-              {
-                key: "license_status",
-                title: "Статус",
-                render: (row) => (
-                  <Badge
-                    value={row.license_status}
-                    label={LICENSE_LABELS[row.license_status] || row.license_status}
-                  />
-                ),
-              },
-              {
-                key: "actions",
-                title: "",
-                stopRowClick: true,
-                render: (row) => (
-                  <div className="table-actions">
-                    <Button
-                      type="button"
-                      className="secondary compact"
-                      onClick={() => openTariff(row)}
-                    >
-                      Тариф
-                    </Button>
-                    <Button
-                      type="button"
-                      className="secondary compact"
-                      onClick={() => openDetails(row)}
-                    >
-                      Карточка
-                    </Button>
-                    <Button type="button" className="compact" onClick={() => openCenter(row)}>
-                      Кабинет
-                    </Button>
-                  </div>
-                ),
-              },
-            ]}
-          />
-        )}
+        ) : null}
       </section>
 
       {openWizard ? (
         <div className="overlay" role="dialog" aria-modal="true" aria-label="Подключение центра">
-          <button type="button" className="overlay-backdrop" aria-label="Закрыть" onClick={resetWizard} />
+          <button type="button" className="overlay-backdrop" aria-label="Закрыть" onClick={closeWizard} />
           <form
             className="sheet sheet-wide"
             onSubmit={wizardMode === "edit" ? saveEdit : create}
           >
             <div className="sheet-head">
               <div>
-                <div className="topbar-eyebrow">{wizardMode === "edit" ? "Редактирование" : "Онбординг"}</div>
                 <h2>{wizardMode === "edit" ? "Изменить учебный центр" : "Подключить учебный центр"}</h2>
                 <p className="muted">
                   {wizardMode === "edit"
                     ? "Обновите данные центра, владельца, лицензию и документы."
-                    : "Отдельная форма: юр. данные, владелец, лицензия и договор."}
+                    : "Четыре шага: юридические данные, владелец, лицензия и договор."}
                 </p>
               </div>
-              <button type="button" className="sheet-close" onClick={resetWizard} aria-label="Закрыть">
+              <button type="button" className="sheet-close" onClick={closeWizard} aria-label="Закрыть">
                 ×
               </button>
             </div>
@@ -985,7 +829,7 @@ export default function CentersPage() {
                   <Field label="Название центра *">
                     <input value={form.name} onChange={(e) => setField("name", e.target.value)} />
                   </Field>
-                  <Field label="Slug (URL)">
+                  <Field label="Адрес кабинета (латиницей)">
                     <input value={form.slug} onChange={(e) => setField("slug", e.target.value)} placeholder="inha" />
                   </Field>
                   <Field label="Юридическое название *">
@@ -1058,8 +902,13 @@ export default function CentersPage() {
                 <>
                   <div className="grid cols-2" style={{ gap: 12 }}>
                     <Field label="Тариф">
-                      <select value={form.plan} onChange={(e) => setField("plan", e.target.value)}>
-                        {planChoices.map((plan) => (
+                      <select
+                        value={form.plan}
+                        onChange={(e) =>
+                          setForm((prev) => ({ ...prev, ...planDefaults(plans, e.target.value) }))
+                        }
+                      >
+                        {planChoices(plans, form.plan).map((plan) => (
                           <option key={plan.value} value={plan.value}>
                             {plan.label}
                           </option>
@@ -1081,7 +930,7 @@ export default function CentersPage() {
                         onChange={(e) => setField("monthly_price", e.target.value)}
                       />
                     </Field>
-                    <Field label="Оплачено до">
+                    <Field label={wizardMode === "edit" ? "Оплачено до" : "Оплачено до (пусто: по сроку тарифа)"}>
                       <input
                         type="date"
                         value={form.licensed_until}
@@ -1150,9 +999,9 @@ export default function CentersPage() {
                                 {!marked ? (
                                   <a
                                     className="text-action inline"
-                                    href={mediaUrl(doc.file)}
+                                    href={safeHref(mediaUrl(doc.file))}
                                     target="_blank"
-                                    rel="noreferrer"
+                                    rel="noreferrer noopener"
                                   >
                                     Открыть
                                   </a>
@@ -1214,7 +1063,7 @@ export default function CentersPage() {
                   Назад
                 </Button>
               ) : (
-                <Button type="button" className="secondary" onClick={resetWizard}>
+                <Button type="button" className="secondary" onClick={closeWizard}>
                   Отмена
                 </Button>
               )}
@@ -1232,116 +1081,6 @@ export default function CentersPage() {
         </div>
       ) : null}
 
-      {tariffTarget ? (
-        <div className="overlay" role="dialog" aria-modal="true" aria-label="Тариф центра">
-          <button type="button" className="overlay-backdrop" aria-label="Закрыть" onClick={closeTariff} />
-          <form className="sheet" onSubmit={saveTariff}>
-            <div className="sheet-head">
-              <div>
-                <div className="topbar-eyebrow">Тарифный план</div>
-                <h2>{tariffTarget.name}</h2>
-                <p className="muted">План, цикл оплаты и подключённые продукты.</p>
-              </div>
-              <button type="button" className="sheet-close" onClick={closeTariff} aria-label="Закрыть">
-                ×
-              </button>
-            </div>
-            <div className="sheet-body">
-              <Banner>{error}</Banner>
-              <div className="plan-pick-grid">
-                {planChoices.map((plan) => (
-                  <button
-                    key={plan.value}
-                    type="button"
-                    className={`plan-pick${tariff.plan === plan.value ? " is-on" : ""}`}
-                    onClick={() => {
-                      setTariffField("plan", plan.value);
-                      const catalog = plans.find((item) => item.code === plan.value);
-                      if (catalog) {
-                        setTariff((prev) => ({
-                          ...prev,
-                          plan: plan.value,
-                          monthly_price: String(catalog.default_monthly_price ?? prev.monthly_price),
-                          billing_cycle: catalog.default_billing_cycle || prev.billing_cycle,
-                          includes_crm: catalog.includes_crm,
-                          includes_app: catalog.includes_app,
-                        }));
-                      }
-                    }}
-                  >
-                    <strong>{plan.label}</strong>
-                    <span>{plan.hint}</span>
-                  </button>
-                ))}
-              </div>
-
-              <div className="grid cols-2" style={{ gap: 12, marginTop: 14 }}>
-                <Field label="Оплата">
-                  <select
-                    value={tariff.billing_cycle}
-                    onChange={(event) => setTariffField("billing_cycle", event.target.value)}
-                  >
-                    <option value="monthly">Ежемесячно</option>
-                    <option value="yearly">Ежегодно</option>
-                  </select>
-                </Field>
-                <Field label="Цена / мес, UZS">
-                  <input
-                    value={tariff.monthly_price}
-                    onChange={(event) => setTariffField("monthly_price", event.target.value)}
-                  />
-                </Field>
-                <Field label="Оплачено до">
-                  <input
-                    type="date"
-                    value={tariff.licensed_until}
-                    onChange={(event) => setTariffField("licensed_until", event.target.value)}
-                  />
-                </Field>
-              </div>
-
-              <div className="product-picks" style={{ marginTop: 14 }}>
-                <label className={`product-pick${tariff.includes_crm ? " is-on" : ""}`}>
-                  <input
-                    type="checkbox"
-                    checked={tariff.includes_crm}
-                    onChange={(event) => setTariffField("includes_crm", event.target.checked)}
-                  />
-                  <strong>CRM</strong>
-                  <span>Лиды, воронка, продажи</span>
-                </label>
-                <label className={`product-pick${tariff.includes_app ? " is-on" : ""}`}>
-                  <input
-                    type="checkbox"
-                    checked={tariff.includes_app}
-                    onChange={(event) => setTariffField("includes_app", event.target.checked)}
-                  />
-                  <strong>Приложение</strong>
-                  <span>Кабинет ученика и расписание</span>
-                </label>
-              </div>
-            </div>
-            <div className="wizard-actions sheet-foot">
-              <Button type="button" className="secondary" onClick={closeTariff}>
-                Отмена
-              </Button>
-              <Button
-                type="button"
-                className="secondary"
-                onClick={() => {
-                  setTariffField("licensed_until", addDays(tariff.licensed_until, 30));
-                }}
-              >
-                +30 дней
-              </Button>
-              <Button type="submit" busy={busy}>
-                Сохранить тариф
-              </Button>
-            </div>
-          </form>
-        </div>
-      ) : null}
-
       {selected ? (
         <div className="overlay" role="dialog" aria-modal="true" aria-label="Детали центра">
           <button
@@ -1353,7 +1092,6 @@ export default function CentersPage() {
           <aside className="sheet sheet-detail">
             <div className="sheet-head">
               <div>
-                <div className="topbar-eyebrow">Карточка клиента</div>
                 <h2>{selected.name}</h2>
                 <p className="muted">
                   /education/{selected.slug}
@@ -1371,6 +1109,8 @@ export default function CentersPage() {
             </div>
 
             <div className="sheet-body">
+              <Banner>{error}</Banner>
+              <Banner tone="ok">{info}</Banner>
               <div className="detail-badges">
                 <Badge
                   value={selected.license_status}
@@ -1383,7 +1123,7 @@ export default function CentersPage() {
                 <div>
                   <span>Тариф</span>
                   <strong>
-                    {PLAN_LABELS[selected.plan] || selected.plan} /{" "}
+                    {planName(selected.plan, plans)} /{" "}
                     {CYCLE_LABELS[selected.billing_cycle] || selected.billing_cycle}
                   </strong>
                 </div>
@@ -1417,14 +1157,6 @@ export default function CentersPage() {
                     <span>{selected.includes_app ? "Подключено · нажмите, чтобы отключить" : "Отключено · нажмите, чтобы включить"}</span>
                   </button>
                 </div>
-                <div className="row" style={{ gap: 10, marginTop: 12 }}>
-                  <Button type="button" className="secondary compact" onClick={() => openTariff(selected)}>
-                    Изменить тариф
-                  </Button>
-                  <Button type="button" className="secondary compact" onClick={() => extendLicense(selected)}>
-                    +30 дней
-                  </Button>
-                </div>
               </section>
 
               <section className="detail-section">
@@ -1452,7 +1184,7 @@ export default function CentersPage() {
                 <h3>Лицензия</h3>
                 <dl className="detail-list">
                   <DetailRow label="Тариф">
-                    {PLAN_LABELS[selected.plan] || selected.plan} /{" "}
+                    {planName(selected.plan, plans)} /{" "}
                     {CYCLE_LABELS[selected.billing_cycle] || selected.billing_cycle}
                   </DetailRow>
                   <DetailRow label="Цена / мес">
@@ -1489,9 +1221,9 @@ export default function CentersPage() {
                         <div className="row" style={{ gap: 8 }}>
                           <a
                             className="text-action inline"
-                            href={mediaUrl(doc.file)}
+                            href={safeHref(mediaUrl(doc.file))}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noreferrer noopener"
                           >
                             Открыть
                           </a>
@@ -1514,10 +1246,10 @@ export default function CentersPage() {
 
             <div className="sheet-foot detail-foot">
               <div className="detail-foot-main">
-                <Button type="button" onClick={() => openTariff(selected)}>
+                <Button type="button" className="secondary" onClick={() => openTariff(selected)}>
                   Тариф
                 </Button>
-                <Button type="button" onClick={() => openEditWizard(selected)}>
+                <Button type="button" className="secondary" onClick={() => openEditWizard(selected)}>
                   Редактировать
                 </Button>
                 <Button type="button" onClick={() => openCenter(selected)}>
@@ -1536,6 +1268,16 @@ export default function CentersPage() {
           </aside>
         </div>
       ) : null}
+
+      {tariffTarget ? (
+        <TariffDialog
+          center={tariffTarget}
+          plans={plans}
+          onClose={closeTariff}
+          onSaved={onTariffSaved}
+        />
+      ) : null}
+      {confirmNode}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 export const LOGO_SRC = "/yagona-logo.png";
-export const MARK_SRC = "/yagona-mark.png";
+export const MARK_SRC = "/yagona-mark.svg";
 
 export function YagonaLogo({ size = 88, alt = "Yagona", className = "", mark = false }) {
   return (

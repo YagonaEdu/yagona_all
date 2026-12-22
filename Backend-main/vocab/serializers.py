@@ -1,3 +1,4 @@
+from django.db.models import Q
 from django.utils import timezone
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema_field
@@ -67,6 +68,12 @@ class VocabListSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"group": "Группа относится к другому курсу."})
         if group and not course:
             attrs["course"] = group.course
+        membership = getattr(self.context["request"], "membership", None)
+        if membership is not None and membership.role == Membership.Role.TEACHER:
+            if not (attrs.get("group", group) or attrs.get("course", course)):
+                raise serializers.ValidationError(
+                    {"group": "Учитель не может создавать словарь для всего центра."}
+                )
         return attrs
 
 
@@ -159,12 +166,17 @@ class VocabExamSerializer(serializers.ModelSerializer):
 
         group, vocab_list = value("group"), value("list")
         membership = getattr(request, "membership", None)
+        if membership is not None:
+            # Someone else's group is a 403 before anything about the list is revealed.
+            services.ensure_teacher_group(membership, attrs.get("group"))
         if (
             vocab_list
             and membership
             and membership.role == Membership.Role.TEACHER
             and not VocabList.objects.filter(
-                services.teacher_lists_q(membership), pk=vocab_list.pk
+                Q(created_by=membership.user_id) | Q(is_published=True),
+                services.teacher_lists_q(membership),
+                pk=vocab_list.pk,
             ).exists()
         ):
             raise serializers.ValidationError({"list": "Не найдено."})

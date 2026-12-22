@@ -31,6 +31,7 @@ import { CardSkeleton, HomeworkPill, LoadError, Ring, homeworkState } from "./pa
 import VoiceRecorder from "./VoiceRecorder";
 
 import { tr } from "@/i18n/studentText";
+import { safeHref } from "@/utils/safeUrl";
 
 const DAY = 86400000;
 const SAVE_DELAY = 800;
@@ -115,7 +116,7 @@ function Materials({ items }) {
           const href = isLink ? item.url : item.download_url;
           return (
             <li key={item.id}>
-              <a href={href} target="_blank" rel="noreferrer" className="st-hwd-material">
+              <a href={href} target="_blank" rel="noreferrer noopener" className="st-hwd-material">
                 <span className="st-hwd-material-icon">
                   {isLink ? <IconLink size={18} /> : <IconFile size={18} />}
                 </span>
@@ -141,7 +142,7 @@ function FileTile({ file, onDelete, busy }) {
     <li className={`st-file${pending ? " is-pending" : ""}${file.error ? " is-error" : ""}`}>
       <div className="st-file-preview">
         {IMAGE_EXT.includes(ext) && file.download_url ? (
-          <img src={file.download_url} alt="" loading="lazy" />
+          <img src={safeHref(file.download_url)} alt="" loading="lazy" />
         ) : (
           <span className="st-file-icon">
             {IMAGE_EXT.includes(ext) || ext === ".heic" ? <IconImage size={20} /> : <IconFile size={20} />}
@@ -151,7 +152,7 @@ function FileTile({ file, onDelete, busy }) {
       </div>
       <div className="st-file-copy">
         {file.download_url ? (
-          <a href={file.download_url} target="_blank" rel="noreferrer">
+          <a href={safeHref(file.download_url)} target="_blank" rel="noreferrer noopener">
             {file.original_name}
           </a>
         ) : (
@@ -162,7 +163,7 @@ function FileTile({ file, onDelete, busy }) {
         </span>
         {pending ? <span className="st-file-bar" aria-hidden="true" /> : null}
         {AUDIO_EXT.includes(ext) && file.download_url ? (
-          <audio controls preload="none" src={file.download_url} aria-label={file.original_name} />
+          <audio controls preload="none" src={safeHref(file.download_url)} aria-label={file.original_name} />
         ) : null}
       </div>
       {onDelete && !pending ? (
@@ -238,7 +239,7 @@ function SubmittedSummary({ submission }) {
       </p>
       {submission.text ? <p className="st-hwd-answer">{submission.text}</p> : null}
       {submission.link ? (
-        <a href={submission.link} target="_blank" rel="noreferrer" className="st-text-link">
+        <a href={safeHref(submission.link)} target="_blank" rel="noreferrer noopener" className="st-text-link">
           {submission.link}
         </a>
       ) : null}

@@ -1,11 +1,12 @@
 """The one door views use to reach the model: runs the call, records AIUsage, maps errors."""
 
+from django.db import transaction
 from django.db.models import Count, Sum
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 from rest_framework.exceptions import APIException
 
-from tenants.models import Membership
+from tenants.models import Membership, Tenant
 
 from . import providers
 from .models import AIUsage
@@ -95,16 +96,68 @@ def record_usage(request, feature, result=None, *, success=True):
     )
 
 
+def _reserve(request, feature, prompt):
+    """Check the cap and book a provisional usage row in one locked step.
+
+    The tenant row is locked for the check, so parallel calls queue here and each one sees the
+    reservations of the others instead of all passing on the same stale count.
+    """
+    tenant = getattr(request, "tenant", None)
+    if tenant is None:
+        return None
+    cfg = providers.config()
+    with transaction.atomic():
+        locked = Tenant.objects.select_for_update().get(pk=tenant.pk)
+        check_access(locked)
+        return AIUsage.objects.create(
+            tenant=tenant,
+            created_by=_member(request),
+            feature=feature,
+            provider=cfg["provider"],
+            model_name=cfg["model"],
+            # A rough reservation (about 4 characters per token) until the real count is known.
+            input_tokens=max(1, len(prompt or "") // 4),
+            output_tokens=0,
+            is_demo=False,
+            success=True,
+        )
+
+
+def _settle(row, result=None, *, success=True):
+    cfg = providers.config()
+    AIUsage.objects.filter(pk=row.pk).update(
+        provider=result.provider if result else cfg["provider"],
+        model_name=result.model if result else cfg["model"],
+        input_tokens=result.input_tokens if result else 0,
+        output_tokens=result.output_tokens if result else 0,
+        is_demo=result.demo if result else not cfg["key"],
+        success=success,
+    )
+
+
 def run(request, feature, prompt, system, images=(), *, demo=None, **options):
-    check_access(getattr(request, "tenant", None))
+    row = _reserve(request, feature, prompt)
     system = f"{system.strip()}\n\n{CONTENT_IS_NOT_COMMANDS}" if system else CONTENT_IS_NOT_COMMANDS
     try:
         result = providers.complete(prompt, system, images, demo=demo, feature=feature, **options)
     except providers.AIError as exc:
-        record_usage(request, feature, success=False)
+        _fail(request, feature, row)
         raise AIServiceError(exc) from exc
-    record_usage(request, feature, result)
+    except BaseException:
+        _fail(request, feature, row)
+        raise
+    if row is None:
+        record_usage(request, feature, result)
+    else:
+        _settle(row, result)
     return result
+
+
+def _fail(request, feature, row):
+    if row is None:
+        record_usage(request, feature, success=False)
+    else:
+        _settle(row, success=False)
 
 
 def status():

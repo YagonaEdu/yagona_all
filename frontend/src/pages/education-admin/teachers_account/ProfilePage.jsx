@@ -10,6 +10,7 @@ import { formatUzPhone, toApiPhone } from "@/utils/format";
 import { t } from "@/i18n";
 import { buildScheduleSummary } from "./groupHelpers";
 import { asList, membershipName } from "./utils";
+import { safeHref } from "@/utils/safeUrl";
 
 function studentsLabel(count) {
   return t("plural.students", { count: Number(count) || 0 });
@@ -577,7 +578,7 @@ export default function TeacherProfilePage() {
             {tenant?.logo_url ? (
               <img
                 className="tp-center-logo"
-                src={tenant.logo_url}
+                src={safeHref(tenant.logo_url)}
                 alt={t("tProfile.logoAlt", { name: centerName })}
               />
             ) : null}
@@ -612,7 +613,7 @@ export default function TeacherProfilePage() {
                 <div>
                   <dt>{t("tProfile.site")}</dt>
                   <dd>
-                    <a href={tenant.website} target="_blank" rel="noreferrer">
+                    <a href={safeHref(tenant.website)} target="_blank" rel="noreferrer noopener">
                       {tenant.website.replace(/^https?:\/\//, "")}
                     </a>
                   </dd>

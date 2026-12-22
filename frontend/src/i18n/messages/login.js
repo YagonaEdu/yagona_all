@@ -1,44 +1,11 @@
 /* Login screen and centre picker (Figma «00 · Вход»). */
 export const login = {
-  heroTitle: {
-    ru: "Управляйте учебным центром легко",
-    uz: "O‘quv markazini oson boshqaring",
-    en: "Run your learning centre with ease",
-  },
-  heroLead: {
-    ru: "Расписание, группы, оплаты, задания и аналитика — в одной платформе для вашего центра.",
-    uz: "Dars jadvali, guruhlar, to‘lovlar, topshiriqlar va tahlil — markazingiz uchun yagona platformada.",
-    en: "Schedule, groups, payments, assignments and analytics — one platform for your centre.",
-  },
   welcomeBack: { ru: "С возвращением, {name}", uz: "Xush kelibsiz, {name}", en: "Welcome back, {name}" },
   welcomeBackPlain: { ru: "С возвращением", uz: "Xush kelibsiz", en: "Welcome back" },
   pickerLead: {
     ru: "Один аккаунт — все ваши учебные центры. Выберите, в какой кабинет войти сейчас.",
     uz: "Bitta akkaunt — barcha o‘quv markazlaringiz. Hozir qaysi kabinetga kirishni tanlang.",
     en: "One account for all your centres. Choose which workspace to open now.",
-  },
-  tagline: { ru: "CRM для учебных центров", uz: "O‘quv markazlari uchun CRM", en: "CRM for learning centres" },
-  featureCentersTitle: {
-    ru: "Несколько центров — один аккаунт",
-    uz: "Bir nechta markaz — bitta akkaunt",
-    en: "Several centres, one account",
-  },
-  featureCentersText: {
-    ru: "переключайтесь между центрами в два клика",
-    uz: "markazlar o‘rtasida ikki bosishda o‘ting",
-    en: "switch between centres in two clicks",
-  },
-  featureRolesTitle: { ru: "Доступ по ролям", uz: "Rollar bo‘yicha kirish", en: "Role-based access" },
-  featureRolesText: {
-    ru: "владелец, администратор, бухгалтер, учитель, ученик",
-    uz: "egasi, administrator, buxgalter, o‘qituvchi, o‘quvchi",
-    en: "owner, administrator, accountant, teacher, student",
-  },
-  featureSecureTitle: { ru: "Защищённый вход", uz: "Xavfsiz kirish", en: "Secure sign-in" },
-  featureSecureText: {
-    ru: "данные центров изолированы друг от друга",
-    uz: "markazlar ma’lumotlari bir-biridan ajratilgan",
-    en: "each centre’s data is kept separate",
   },
   title: { ru: "Вход в Yagona", uz: "Yagona’ga kirish", en: "Sign in to Yagona" },
   lead: {
@@ -61,19 +28,15 @@ export const login = {
   submit: { ru: "Войти", uz: "Kirish", en: "Sign in" },
   submitting: { ru: "Входим…", uz: "Kirilmoqda…", en: "Signing in…" },
   note: {
-    ru: "Регистрации нет — доступ выдаёт администратор вашего учебного центра.",
-    uz: "Ro‘yxatdan o‘tish yo‘q — kirishni o‘quv markazingiz administratori beradi.",
-    en: "There is no sign-up — your centre’s administrator gives you access.",
+    ru: "Нет логина? Его выдаёт администратор вашего учебного центра.",
+    uz: "Login yo‘qmi? Uni o‘quv markazingiz administratori beradi.",
+    en: "No login yet? Your centre’s administrator will give you one.",
   },
   demo: { ru: "Демо:", uz: "Demo:", en: "Demo:" },
   demoOwner: { ru: "владелец", uz: "egasi", en: "owner" },
   demoTeacher: { ru: "учитель", uz: "o‘qituvchi", en: "teacher" },
   demoStudent: { ru: "ученик", uz: "o‘quvchi", en: "student" },
-  footNote: {
-    ru: "Вход для сотрудников и учеников учебных центров",
-    uz: "O‘quv markazlari xodimlari va o‘quvchilari uchun kirish",
-    en: "Sign-in for staff and students of learning centres",
-  },
+  demoParent: { ru: "родитель", uz: "ota-ona", en: "parent" },
   errorIdentifier: { ru: "Укажите телефон или логин", uz: "Telefon yoki loginni kiriting", en: "Enter your phone or login" },
   errorPassword: { ru: "Введите пароль", uz: "Parolni kiriting", en: "Enter your password" },
   errorCredentials: {
@@ -90,6 +53,29 @@ export const login = {
     ru: "Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.",
     uz: "Server bilan aloqa yo‘q. Internetni tekshirib, qayta urinib ko‘ring.",
     en: "Cannot reach the server. Check your connection and try again.",
+  },
+  otpTitle: { ru: "Код подтверждения", uz: "Tasdiqlash kodi", en: "Verification code" },
+  otpLead: {
+    ru: "Введите 6 цифр из приложения-аутентификатора или один из резервных кодов.",
+    uz: "Autentifikator ilovasidagi 6 raqamni yoki zaxira kodlardan birini kiriting.",
+    en: "Enter the 6 digits from your authenticator app or one of your recovery codes.",
+  },
+  otpLabel: { ru: "Код", uz: "Kod", en: "Code" },
+  otpBack: { ru: "Назад", uz: "Orqaga", en: "Back" },
+  errorOtpInvalid: {
+    ru: "Код не подошёл. Дождитесь нового кода и попробуйте ещё раз.",
+    uz: "Kod mos kelmadi. Yangi kodni kutib, qayta urinib ko‘ring.",
+    en: "That code did not work. Wait for a new one and try again.",
+  },
+  errorOtpLocked: {
+    ru: "Слишком много неверных кодов. Попробуйте через 15 минут.",
+    uz: "Noto‘g‘ri kodlar juda ko‘p. 15 daqiqadan keyin urinib ko‘ring.",
+    en: "Too many wrong codes. Try again in 15 minutes.",
+  },
+  idleSignedOut: {
+    ru: "Вы вышли из кабинета: 30 минут не было действий.",
+    uz: "Kabinetdan chiqdingiz: 30 daqiqa davomida harakat bo‘lmadi.",
+    en: "You were signed out after 30 minutes without activity.",
   },
   switchAccount: { ru: "Сменить аккаунт", uz: "Akkauntni almashtirish", en: "Switch account" },
   pickTitle: { ru: "Выберите учебный центр", uz: "O‘quv markazini tanlang", en: "Choose a learning centre" },
@@ -114,6 +100,30 @@ export const login = {
     uz: "Markazingizni ko‘rmayapsizmi? Administratorga murojaat qiling",
     en: "Don’t see your centre? Contact your administrator",
   },
+  fpTitle: { ru: "Придумайте свой пароль", uz: "O‘z parolingizni o‘ylab toping", en: "Choose your own password" },
+  fpLead: {
+    ru: "Вам выдали временный пароль. Задайте свой, чтобы продолжить.",
+    uz: "Sizga vaqtinchalik parol berilgan. Davom etish uchun o‘z parolingizni kiriting.",
+    en: "You were given a temporary password. Set your own to continue.",
+  },
+  fpCurrent: { ru: "Временный пароль", uz: "Vaqtinchalik parol", en: "Temporary password" },
+  fpNew: { ru: "Новый пароль", uz: "Yangi parol", en: "New password" },
+  fpRepeat: { ru: "Повторите новый пароль", uz: "Yangi parolni takrorlang", en: "Repeat new password" },
+  fpSubmit: { ru: "Сохранить и продолжить", uz: "Saqlash va davom etish", en: "Save and continue" },
+  fpSaving: { ru: "Сохраняем…", uz: "Saqlanmoqda…", en: "Saving…" },
+  fpLogout: { ru: "Выйти", uz: "Chiqish", en: "Log out" },
+  fpTooShort: {
+    ru: "Новый пароль должен быть не короче 8 символов.",
+    uz: "Yangi parol kamida 8 belgidan iborat bo‘lishi kerak.",
+    en: "The new password must be at least 8 characters.",
+  },
+  fpMismatch: { ru: "Пароли не совпадают.", uz: "Parollar mos kelmadi.", en: "Passwords do not match." },
+  fpSame: {
+    ru: "Новый пароль должен отличаться от временного.",
+    uz: "Yangi parol vaqtinchalikdan farq qilishi kerak.",
+    en: "The new password must differ from the temporary one.",
+  },
+  fpFailed: { ru: "Не удалось сменить пароль", uz: "Parolni almashtirib bo‘lmadi", en: "Could not change the password" },
 };
 
 export const roles = {

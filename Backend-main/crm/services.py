@@ -8,7 +8,7 @@ from students.services import (
     provision_student_login,
     temporary_student_password,
 )
-from tenants.models import Membership
+from tenants.models import NON_STAFF_ROLES, Membership
 from users.models import normalize_phone
 
 from .models import Lead, LeadActivity, LeadStage
@@ -49,7 +49,7 @@ def convert_lead(*, lead, actor, request=None, group=None):
             )
         if (
             Membership.objects.filter(user=login_user)
-            .exclude(role=Membership.Role.STUDENT)
+            .exclude(role__in=NON_STAFF_ROLES)
             .exists()
         ):
             raise ValidationError({"phone": "Этот телефон или email уже используется сотрудником."})

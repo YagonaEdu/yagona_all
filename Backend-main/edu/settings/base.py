@@ -138,6 +138,8 @@ REST_FRAMEWORK = {
         "token_refresh": os.getenv("TOKEN_REFRESH_RATE", "60/min"),
         # Calls to the language model, per user (ai/views.py AIThrottle).
         "ai": os.getenv("AI_RATE", "30/min"),
+        "batch": os.getenv("BATCH_RATE", "240/min"),
+        "sensitive": os.getenv("SENSITIVE_RATE", "20/min"),
     },
 }
 SIMPLE_JWT = {
@@ -186,7 +188,18 @@ CORS_ALLOWED_ORIGINS = [
     ).split(",")
     if origin
 ]
-CORS_ALLOW_HEADERS = (*default_headers, "x-tenant-id")
+CORS_ALLOW_HEADERS = (*default_headers, "x-tenant-id", "x-yagona-client")
+# The web app keeps its refresh token in an httpOnly cookie, so credentialed requests are needed.
+# Origins stay a whitelist (CORS_ALLOW_ALL_ORIGINS must never be turned on).
+CORS_ALLOW_CREDENTIALS = True
+
+# Refresh-token cookie for the web app (requests with `X-Yagona-Client: web`).
+# Secure is off here (plain http in dev/tests) and forced on in production.
+REFRESH_COOKIE_NAME = "yagona_refresh"
+REFRESH_COOKIE_PATH = "/api/v1/auth/"
+REFRESH_COOKIE_SAMESITE = "Lax"
+REFRESH_COOKIE_SECURE = False
+REFRESH_COOKIE_DOMAIN = os.getenv("REFRESH_COOKIE_DOMAIN") or None
 
 CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", "redis://localhost:6379/0")
 CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND", CELERY_BROKER_URL)

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { useIdleLogout } from "@/hooks/useIdleLogout";
 import { APP_MODES } from "@/constants";
 import { setTranslatedArea } from "@/i18n";
 import { clearSession, setSession } from "@/services/api/client";
@@ -11,7 +12,8 @@ import {
   parseEducationSlug,
   parseEducationSubdomain,
 } from "@/utils/routes";
-import { GuestRoutes, StaffRoutes, StudentRoutes } from "./routes";
+import ForcePasswordChange from "@/components/ForcePasswordChange";
+import { GuestRoutes, ParentRoutes, StaffRoutes, StudentRoutes } from "./routes";
 
 /* Session plumbing (tenant sync, translated areas, logout). Routes live in ./routes. */
 export default function App() {
@@ -32,6 +34,7 @@ export default function App() {
   setTranslatedArea(
     !authed ||
       session.mode === APP_MODES.STUDENT ||
+      session.mode === APP_MODES.PARENT ||
       (!location.pathname.startsWith("/super") &&
         ["teacher", "admin", "owner", "accountant"].includes(areaMembership?.role)),
   );
@@ -55,7 +58,7 @@ export default function App() {
     .join("|");
 
   useEffect(() => {
-    if (!authed || !activeSlug || session.mode === APP_MODES.STUDENT) return;
+    if (!authed || !activeSlug || session.mode === APP_MODES.STUDENT || session.mode === APP_MODES.PARENT) return;
     const membership = findMembershipBySlug(session, activeSlug);
     if (membership) {
       const needsSync =
@@ -92,7 +95,9 @@ export default function App() {
   ]);
 
   useEffect(() => {
-    if (!authed || !hostSlug || urlSlug || session.mode === APP_MODES.STUDENT) return;
+    if (!authed || !hostSlug || urlSlug || session.mode === APP_MODES.STUDENT || session.mode === APP_MODES.PARENT) {
+      return;
+    }
     if (location.pathname === "/" || location.pathname.startsWith("/login")) {
       navigate(educationHomePath(hostSlug), { replace: true });
     }
@@ -103,7 +108,13 @@ export default function App() {
     navigate("/login", { replace: true });
   }
 
+  // Yagona's own admins see every centre: their forgotten open tab must not stay signed in.
+  useIdleLogout(authed && Boolean(session.user?.is_superuser), onLogout);
+
   if (!authed) return <GuestRoutes />;
+  // A temporary password from the centre must be replaced before anything else opens.
+  if (session.user?.must_change_password) return <ForcePasswordChange onLogout={onLogout} />;
   if (session.mode === APP_MODES.STUDENT) return <StudentRoutes session={session} onLogout={onLogout} />;
+  if (session.mode === APP_MODES.PARENT) return <ParentRoutes session={session} onLogout={onLogout} />;
   return <StaffRoutes session={session} onLogout={onLogout} />;
 }

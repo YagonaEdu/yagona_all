@@ -17,6 +17,8 @@ TEACHER_WRITE = [
     Membership.Role.TEACHER,
 ]
 TEACHER_READ = TEACHER_WRITE
+# Teaching materials and drafts are not for the accountant (least privilege).
+MATERIAL_ROLES = [*TEACHER_WRITE, Membership.Role.STUDENT]
 
 
 def _teacher_queryset(queryset, request, teacher_field="teacher"):
@@ -35,6 +37,7 @@ class TeachingMaterialViewSet(TenantModelViewSet):
     filterset_fields = ["group", "course", "material_type", "status", "is_published"]
     search_fields = ["title", "description", "topic"]
     ordering_fields = ["created_at", "title"]
+    allowed_roles = MATERIAL_ROLES
     role_permissions = {
         "create": TEACHER_WRITE,
         "update": TEACHER_WRITE,

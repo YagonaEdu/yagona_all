@@ -57,6 +57,8 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = True
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
+REFRESH_COOKIE_SECURE = True
+CORS_ALLOW_CREDENTIALS = True
 SECURE_HSTS_SECONDS = int(os.getenv("SECURE_HSTS_SECONDS", "31536000"))
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
@@ -65,3 +67,6 @@ X_FRAME_OPTIONS = "DENY"
 
 # Seed commands create demo accounts with known passwords.
 DEMO_SEED_ALLOWED = False
+
+# Django admin path. Use a random, unguessable path in production (see .env.production.example).
+ADMIN_URL = os.getenv("ADMIN_URL", "admin/").strip().strip("/") + "/"

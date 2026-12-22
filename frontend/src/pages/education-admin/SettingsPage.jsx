@@ -10,6 +10,7 @@ import { currentMembership } from "@/services/auth";
 import { formatDate, money } from "@/utils/format";
 import { isAdminRole } from "@/utils/roleAccess";
 import { educationSegmentPath } from "@/utils/routes";
+import { safeHref } from "@/utils/safeUrl";
 
 const AdminSettingsPage = lazy(() => import("./resepshen_yagona/AdminSettingsPage"));
 
@@ -511,7 +512,7 @@ function OwnerSettingsPage() {
 
           <div className="settings-doc-actions">
             {contractDoc?.file_url ? (
-              <a className="btn btn-primary" href={contractDoc.file_url} target="_blank" rel="noreferrer">
+              <a className="btn btn-primary" href={safeHref(contractDoc.file_url)} target="_blank" rel="noreferrer noopener">
                 {t("owSet.openContract")}
               </a>
             ) : (
@@ -541,7 +542,7 @@ function OwnerSettingsPage() {
                       <td>{doc.created_at ? formatDate(doc.created_at) : "—"}</td>
                       <td>
                         {doc.file_url ? (
-                          <a href={doc.file_url} target="_blank" rel="noreferrer">
+                          <a href={safeHref(doc.file_url)} target="_blank" rel="noreferrer noopener">
                             {t("owSet.download")}
                           </a>
                         ) : (

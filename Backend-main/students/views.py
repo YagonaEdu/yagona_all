@@ -1,9 +1,19 @@
+from django.db import transaction
+from rest_framework import status
+from rest_framework.decorators import action
+from rest_framework.response import Response
+
 from core.viewsets import TenantModelViewSet
 from tenants.models import Membership
 
 from .models import Guardian, Student, StudentGuardian
 from .serializers import GuardianSerializer, StudentGuardianSerializer, StudentSerializer
-from .services import linked_student
+from .services import (
+    linked_student,
+    provision_guardian_login,
+    revoke_guardian_login,
+    temporary_guardian_password,
+)
 
 WRITE_ROLES = [Membership.Role.OWNER, Membership.Role.ADMIN]
 
@@ -37,14 +47,51 @@ class StudentViewSet(TenantModelViewSet):
             ).distinct()
         return queryset
 
+    def destroy(self, request, *args, **kwargs):
+        student = self.get_object()
+        with transaction.atomic():
+            user_id = student.user_id
+            tenant = student.tenant
+            student.delete()
+            if user_id and not Student.objects.filter(tenant=tenant, user_id=user_id).exists():
+                Membership.objects.filter(
+                    tenant=tenant, user_id=user_id, role=Membership.Role.STUDENT
+                ).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
 
 class GuardianViewSet(TenantModelViewSet):
     queryset = Guardian.objects.all()
     serializer_class = GuardianSerializer
     search_fields = ["full_name", "phone", "email"]
     role_permissions = {
-        action: WRITE_ROLES for action in ["create", "update", "partial_update", "destroy"]
+        action: WRITE_ROLES
+        for action in ["create", "update", "partial_update", "destroy", "access"]
     }
+
+    def destroy(self, request, *args, **kwargs):
+        guardian = self.get_object()
+        with transaction.atomic():
+            revoke_guardian_login(guardian)
+            guardian.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=True, methods=["post", "delete"])
+    def access(self, request, pk=None):
+        """POST: open the parent cabinet (or reset to a new temporary password).
+        DELETE: close it. The temporary password is returned once, like a student's."""
+        guardian = self.get_object()
+        if request.method == "DELETE":
+            revoke_guardian_login(guardian)
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        with transaction.atomic():
+            password = temporary_guardian_password(guardian)
+            user = provision_guardian_login(guardian, password)
+        data = GuardianSerializer(guardian, context={"request": request}).data
+        data["login"] = user.phone or ""
+        if user.temporary_password_set:
+            data["temporary_password"] = password
+        return Response(data)
 
     def get_queryset(self):
         queryset = super().get_queryset().order_by("full_name", "id")

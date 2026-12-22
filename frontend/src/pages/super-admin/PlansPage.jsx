@@ -1,21 +1,19 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
 import {
   Banner,
   Button,
   Field,
   PageHeader,
-  StatCard,
 } from "@/components/ui";
 import { CYCLE_LABELS } from "@/constants";
 import {
   createPlatformPlan,
   listPlatformPlans,
-  listPlatformTenants,
   updatePlatformPlan,
 } from "@/services/tenant";
 import { money } from "@/utils/format";
-import { LoadingState, pending } from "./saUi";
+import { centersCount } from "./platform";
+import { LoadingState, useConfirm } from "./saUi";
 
 const emptyPlanForm = {
   code: "",
@@ -33,7 +31,7 @@ const emptyPlanForm = {
 
 export default function PlansPage() {
   const [plans, setPlans] = useState([]);
-  const [tenants, setTenants] = useState([]);
+  const [confirmNode, confirm] = useConfirm();
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [openForm, setOpenForm] = useState(false);
@@ -45,12 +43,7 @@ export default function PlansPage() {
   async function load() {
     setError("");
     try {
-      const [catalog, centers] = await Promise.all([
-        listPlatformPlans(),
-        listPlatformTenants(),
-      ]);
-      setPlans(catalog);
-      setTenants(centers);
+      setPlans(await listPlatformPlans());
     } catch (err) {
       setError(err.message);
     } finally {
@@ -67,6 +60,7 @@ export default function PlansPage() {
   }
 
   function openCreate() {
+    setError("");
     setEditingPlan(null);
     setForm(emptyPlanForm);
     setOpenForm(true);
@@ -91,6 +85,7 @@ export default function PlansPage() {
   }
 
   function closeForm() {
+    setError("");
     setOpenForm(false);
     setEditingPlan(null);
     setForm(emptyPlanForm);
@@ -143,6 +138,17 @@ export default function PlansPage() {
   }
 
   async function setPlanActive(plan, isActive) {
+    if (!isActive) {
+      const count = Number(plan.centers_count || 0);
+      const yes = await confirm({
+        title: `Отключить тариф «${plan.name}»?`,
+        body: count
+          ? `Новым центрам его нельзя будет выбрать. У тех, кто на нём сейчас (${count}), ничего не изменится.`
+          : "Новым центрам его нельзя будет выбрать.",
+        action: "Отключить",
+      });
+      if (!yes) return;
+    }
     setError("");
     setInfo("");
     try {
@@ -154,53 +160,17 @@ export default function PlansPage() {
     }
   }
 
-  const activeCount = plans.filter((item) => item.is_active).length;
-  const trialCount = plans.filter((item) => item.is_trial && item.is_active).length;
-  const planCounts = useMemo(() => {
-    const counts = {};
-    plans.forEach((plan) => {
-      counts[plan.code] = Number(plan.centers_count || 0);
-    });
-    tenants.forEach((row) => {
-      if (counts[row.plan] == null) counts[row.plan] = 0;
-    });
-    return counts;
-  }, [plans, tenants]);
-
   return (
     <div>
       <PageHeader
-        eyebrow="Биллинг"
         title="Тарифы"
-        subtitle="Каталог тарифных планов платформы. Здесь создаёте новые тарифы."
-        actions={
-          <div className="actions">
-            <Link className="btn secondary" to="/super/licenses">
-              Лицензии центров
-            </Link>
-            <Button type="button" onClick={openCreate}>
-              Новый тариф
-            </Button>
-          </div>
-        }
+        subtitle="Планы, которые можно назначить центру."
+        actions={<Button onClick={openCreate}>Новый тариф</Button>}
       />
-      <Banner>{error}</Banner>
+      {openForm ? null : <Banner>{error}</Banner>}
       <Banner tone="ok">{info}</Banner>
 
-      <div className="grid cols-4" style={{ marginBottom: 16 }}>
-        <StatCard label="Тарифов" value={pending(loading, plans.length)} />
-        <StatCard label="Активных" value={pending(loading, activeCount)} />
-        <StatCard label="Пробных" value={pending(loading, trialCount)} />
-        <StatCard label="Центров" value={pending(loading, tenants.length)} />
-      </div>
-
-      <section className="card">
-        <div className="section-head">
-          <h3>Каталог тарифов</h3>
-          <Button type="button" className="secondary compact" onClick={openCreate}>
-            Создать тариф
-          </Button>
-        </div>
+      <section>
         {loading ? (
           <LoadingState />
         ) : plans.length ? (
@@ -219,7 +189,7 @@ export default function PlansPage() {
                       {!plan.is_active ? " · отключён" : ""}
                     </span>
                   </div>
-                  <em>{planCounts[plan.code] || 0} центров</em>
+                  <em>{centersCount(Number(plan.centers_count || 0))}</em>
                 </div>
                 <p>{plan.description || "Без описания"}</p>
                 <div className="product-chips">
@@ -250,7 +220,7 @@ export default function PlansPage() {
                   ) : (
                     <Button
                       type="button"
-                      className="compact"
+                      className="secondary compact"
                       onClick={() => setPlanActive(plan, true)}
                     >
                       Включить
@@ -271,7 +241,6 @@ export default function PlansPage() {
           <form className="sheet" onSubmit={savePlan}>
             <div className="sheet-head">
               <div>
-                <div className="topbar-eyebrow">Каталог</div>
                 <h2>{editingPlan ? "Изменить тариф" : "Новый тариф"}</h2>
                 <p className="muted">План для учебных центров платформы Yagona.</p>
               </div>
@@ -280,6 +249,7 @@ export default function PlansPage() {
               </button>
             </div>
             <div className="sheet-body">
+              <Banner>{error}</Banner>
               <div className="grid cols-2" style={{ gap: 12 }}>
                 <Field label="Название *">
                   <input value={form.name} onChange={(e) => setField("name", e.target.value)} />
@@ -368,6 +338,7 @@ export default function PlansPage() {
           </form>
         </div>
       ) : null}
+      {confirmNode}
     </div>
   );
 }

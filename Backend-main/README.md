@@ -466,4 +466,4 @@ AI_FALLBACK_TO_DEMO=false                # true: при сбое сети пок
 
 ### Тесты
 
-`tests/test_ai_core.py`, `test_ai_notebook.py`, `test_ai_risk.py`, `test_ai_parent_report.py`, `test_ai_generator_digest.py` — провайдеры через `httpx.MockTransport`, разбор мусорных ответов, демо-режим, права и изоляция центров. Тесты никогда не ходят в настоящий AI (ключ в `edu/settings/test.py` пустой).
+`tests/ai/test_ai_core.py`, `test_ai_notebook.py`, `test_ai_risk.py`, `test_ai_parent_report.py`, `test_ai_generator_digest.py` — провайдеры через `httpx.MockTransport`, разбор мусорных ответов, демо-режим, права и изоляция центров. Тесты никогда не ходят в настоящий AI (ключ в `edu/settings/test.py` пустой).

@@ -103,34 +103,62 @@ async function parseBody(response) {
   }
 }
 
+/* Session model: the short-lived access token lives only in this module (never in storage);
+   the refresh token is an httpOnly cookie the page cannot read. localStorage keeps the
+   non-secret data (user, memberships, centre) plus the flag `signedIn`, so the UI can render
+   after a reload and knows it must ask the cookie for a new access token. */
+let accessToken = "";
+const SIGNED_IN_KEY = "signedIn";
+const SESSION_PLACEHOLDER = "cookie-session";
+const WEB_HEADERS = { "X-Yagona-Client": "web" };
+
+// Tokens used to be written to localStorage: never keep the old access token around.
+try {
+  localStorage.removeItem("access");
+} catch {
+  /* storage unavailable */
+}
+
+function hasSignedInFlag() {
+  return Boolean(localStorage.getItem(SIGNED_IN_KEY) || localStorage.getItem("refresh"));
+}
+
+/** Gets a new access token with the cookie (or, once, with an old refresh left in storage).
+    false = the server refused the session, the user is signed out. A lost connection or a
+    busy server throws instead and keeps the session: the next request simply tries again. */
 async function refreshAccess() {
   if (refreshPromise) return refreshPromise;
 
   refreshPromise = (async () => {
-    const { refresh } = getSession();
-    if (!refresh) return false;
+    if (!hasSignedInFlag()) return false;
+    const legacyRefresh = localStorage.getItem("refresh") || "";
 
     try {
       const response = await fetch(apiUrl("/auth/refresh"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refresh }),
+        credentials: "include",
+        headers: { "Content-Type": "application/json", ...WEB_HEADERS },
+        body: JSON.stringify(legacyRefresh ? { refresh: legacyRefresh } : {}),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
       const data = await parseBody(response);
-      if (!response.ok) {
+      if (response.status === 429 || response.status >= 500) throw new ApiError(response.status, data);
+      if (!response.ok || !data?.access) {
         clearSession();
         notifyAuthExpired();
         return false;
       }
-      setSessionSilent({
-        access: data.access,
-        refresh: data.refresh || refresh,
-      });
+      // The server now holds the refresh token in the cookie: drop the old copy.
+      localStorage.removeItem("refresh");
+      setSessionSilent({ access: data.access });
       return true;
-    } catch {
-      clearSession();
-      notifyAuthExpired();
-      return false;
+    } catch (err) {
+      if (err instanceof ApiError) throw err;
+      const timedOut = err?.name === "TimeoutError";
+      throw new ApiError(0, {
+        message: t(timedOut ? "common.timeoutError" : "common.networkError"),
+        code: "network",
+      });
     } finally {
       refreshPromise = null;
     }
@@ -149,8 +177,8 @@ function safeJsonParse(raw, fallback) {
 
 export function getSession() {
   return {
-    access: localStorage.getItem("access") || "",
-    refresh: localStorage.getItem("refresh") || "",
+    // The real token stays private; the placeholder only tells the UI "signed in" after a reload.
+    access: accessToken || (hasSignedInFlag() ? SESSION_PLACEHOLDER : ""),
     tenantId: localStorage.getItem("tenantId") || "",
     tenantSlug: localStorage.getItem("tenantSlug") || "",
     mode: localStorage.getItem("mode") || "",
@@ -167,6 +195,17 @@ function serializeSessionValue(value) {
 function writeSession(partial, { emit = true } = {}) {
   let changed = false;
   for (const [key, value] of Object.entries(partial)) {
+    // Tokens never reach storage: the access token stays in memory, the refresh is a cookie.
+    if (key === "refresh") continue;
+    if (key === "access") {
+      const next = value || "";
+      const was = hasSignedInFlag();
+      if (next !== accessToken || (next && !was)) changed = true;
+      accessToken = next;
+      if (next) localStorage.setItem(SIGNED_IN_KEY, "1");
+      else localStorage.removeItem(SIGNED_IN_KEY);
+      continue;
+    }
     const next = serializeSessionValue(value);
     const prev = localStorage.getItem(key);
     if (next == null) {
@@ -195,8 +234,9 @@ export function setSessionSilent(partial) {
 }
 
 export function clearSession() {
-  ["access", "refresh", "tenantId", "tenantSlug", "mode", "user", "memberships"].forEach((key) =>
-    localStorage.removeItem(key),
+  accessToken = "";
+  [SIGNED_IN_KEY, "access", "refresh", "tenantId", "tenantSlug", "mode", "user", "memberships"].forEach(
+    (key) => localStorage.removeItem(key),
   );
   getCache.clear();
   refreshPromise = null;
@@ -234,9 +274,18 @@ async function send(
   }
 
   const headers = { Accept: "application/json" };
+  // A password change ends every session and answers with a new one, like the auth calls.
+  const isPasswordCall = /^me\/password$/.test(String(path).replace(/^\/+/, ""));
+  const isAuthCall = isPasswordCall || String(path).replace(/^\/+/, "").startsWith("auth/");
+  if (isAuthCall) Object.assign(headers, WEB_HEADERS);
+  // After a reload the access token is gone: get a fresh one from the cookie before the call.
+  const isTokenCall = /^auth\/(token|refresh)/.test(String(path).replace(/^\/+/, ""));
+  if (!accessToken && hasSignedInFlag() && !isTokenCall) {
+    if (!(await refreshAccess())) throw new ApiError(401, { message: t("common.sessionExpired") });
+  }
   const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
   if (body !== undefined && !isFormData) headers["Content-Type"] = "application/json";
-  if (session.access) headers.Authorization = `Bearer ${session.access}`;
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   if (tenant && session.tenantId) headers["X-Tenant-ID"] = session.tenantId;
 
   const isGet = method === "GET";
@@ -256,6 +305,7 @@ async function send(
     response = await fetch(apiUrl(path), {
       method,
       headers,
+      credentials: isAuthCall ? "include" : "same-origin",
       body:
         body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
       signal: controller.signal,
@@ -268,8 +318,7 @@ async function send(
   }
 
   if (response.status === 401 && retry) {
-    const live = getSession();
-    if (live.refresh) {
+    if (hasSignedInFlag() && !isTokenCall) {
       const ok = await refreshAccess();
       if (ok) {
         return request(path, { method, body, tenant, retry: false, cache, timeout });
@@ -283,6 +332,7 @@ async function send(
 
   const data = await parseBody(response);
   if (!response.ok) throw new ApiError(response.status, data);
+  if (isPasswordCall && data?.access) setSessionSilent({ access: data.access });
 
   if (isGet && cache) writeCache(key, data);
   if (!isGet) invalidateApiCache(tenant ? session.tenantId : "");

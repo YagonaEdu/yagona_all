@@ -1,45 +1,33 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import {
-  Banner,
-  Badge,
-  DataTable,
-  PageHeader,
-  StatCard,
-  TextAction,
-} from "@/components/ui";
-import { CYCLE_LABELS, LICENSE_LABELS, PLAN_LABELS } from "@/constants";
-import {
-  enterEducationCenter,
-  listPlatformPlans,
-  listPlatformTenants,
-  patchPlatformTenant,
-} from "@/services/tenant";
+import { Badge, Banner, Button, DataTable, PageHeader } from "@/components/ui";
+import { CYCLE_LABELS, LICENSE_LABELS } from "@/constants";
+import { listPlatformPlans, listPlatformTenants, patchPlatformTenant } from "@/services/tenant";
 import { addDays, formatDate, money } from "@/utils/format";
-import { educationHomePath } from "@/utils/routes";
-import { LoadingState, pending } from "./saUi";
+import { countByStatus, daysUntil, monthlyRevenue, planName } from "./platform";
+import { Figures, LoadingState } from "./saUi";
+import TariffDialog from "./TariffDialog";
 
-function planLabel(code, plans) {
-  const found = plans.find((item) => item.code === code);
-  return found?.name || PLAN_LABELS[code] || code;
+function leftText(row) {
+  const left = daysUntil(row.licensed_until);
+  if (left == null) return "";
+  if (left < 0) return `истекла ${-left} дн. назад`;
+  return left === 0 ? "последний день" : `осталось ${left} дн.`;
 }
 
 export default function LicensesPage() {
   const navigate = useNavigate();
   const [tenants, setTenants] = useState([]);
   const [plans, setPlans] = useState([]);
+  const [target, setTarget] = useState(null);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [busyId, setBusyId] = useState("");
   const [loading, setLoading] = useState(true);
 
   async function load() {
-    setError("");
     try {
-      const [centers, catalog] = await Promise.all([
-        listPlatformTenants(),
-        listPlatformPlans(),
-      ]);
+      const [centers, catalog] = await Promise.all([listPlatformTenants(), listPlatformPlans()]);
       setTenants(centers);
       setPlans(catalog);
     } catch (err) {
@@ -58,11 +46,9 @@ export default function LicensesPage() {
     setInfo("");
     setBusyId(row.id);
     try {
-      await patchPlatformTenant(row.id, {
-        licensed_until: addDays(row.licensed_until, 30),
-        is_active: true,
-      });
-      setInfo(`«${row.name}»: +30 дней`);
+      const until = addDays(row.licensed_until, 30);
+      await patchPlatformTenant(row.id, { licensed_until: until });
+      setInfo(`«${row.name}»: оплачено до ${formatDate(until)}`);
       await load();
     } catch (err) {
       setError(err.message);
@@ -71,146 +57,59 @@ export default function LicensesPage() {
     }
   }
 
-  async function setPlan(row, planCode) {
+  const closeTariff = useCallback(() => setTarget(null), []);
+
+  async function onSaved(updated) {
+    setTarget(null);
     setError("");
-    setInfo("");
-    setBusyId(row.id);
-    try {
-      const catalog = plans.find((item) => item.code === planCode);
-      await patchPlatformTenant(row.id, {
-        plan: planCode,
-        is_active: true,
-        ...(catalog
-          ? {
-              monthly_price: catalog.default_monthly_price,
-              billing_cycle: catalog.default_billing_cycle,
-              includes_crm: catalog.includes_crm,
-              includes_app: catalog.includes_app,
-            }
-          : {}),
-      });
-      setInfo(`«${row.name}»: тариф ${planLabel(planCode, plans)}`);
-      await load();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusyId("");
-    }
+    setInfo(`«${updated.name}»: тариф сохранён`);
+    await load();
   }
 
-  async function toggleProduct(row, key) {
-    const nextCrm = key === "includes_crm" ? !row.includes_crm : row.includes_crm !== false;
-    const nextApp = key === "includes_app" ? !row.includes_app : row.includes_app !== false;
-    if (!nextCrm && !nextApp) {
-      setError("Нужно оставить хотя бы CRM или приложение");
-      return;
-    }
-    setError("");
-    setBusyId(row.id);
-    try {
-      await patchPlatformTenant(row.id, {
-        includes_crm: nextCrm,
-        includes_app: nextApp,
-      });
-      await load();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusyId("");
-    }
-  }
-
-  function openCenter(row) {
-    enterEducationCenter(row.id, row.slug);
-    navigate(educationHomePath(row.slug));
-  }
-
-  const activePlans = plans.filter((item) => item.is_active);
-  const paid = tenants.filter((row) => row.license_status === "active").length;
-  const trial = tenants.filter((row) => row.license_status === "trial").length;
-  const expired = tenants.filter((row) => row.license_status === "expired").length;
-  const fullPack = tenants.filter((row) => row.includes_crm && row.includes_app).length;
-
-  const planCounts = useMemo(() => {
-    const counts = {};
-    plans.forEach((plan) => {
-      counts[plan.code] = Number(plan.centers_count || 0);
-    });
-    tenants.forEach((row) => {
-      if (counts[row.plan] == null) counts[row.plan] = 0;
-    });
-    return counts;
-  }, [plans, tenants]);
+  const counts = countByStatus(tenants);
+  // The ones that end first are on top.
+  const rows = useMemo(
+    () =>
+      [...tenants].sort((a, b) =>
+        String(a.licensed_until || "9999").localeCompare(String(b.licensed_until || "9999")),
+      ),
+    [tenants],
+  );
 
   return (
     <div>
       <PageHeader
-        eyebrow="Биллинг"
         title="Лицензии"
-        subtitle="Назначение тарифов и продуктов учебным центрам."
+        subtitle="Кто до какого числа оплатил. Сверху те, у кого срок заканчивается раньше."
         actions={
-          <div className="actions">
-            <Link className="btn secondary" to="/super/centers">
-              Центры
-            </Link>
-            <Link className="btn" to="/super/plans">
-              Новый тариф
-            </Link>
-          </div>
+          <Link className="btn secondary" to="/super/plans">
+            Каталог тарифов
+          </Link>
         }
       />
       <Banner>{error}</Banner>
       <Banner tone="ok">{info}</Banner>
-
-      <div className="grid cols-4" style={{ marginBottom: 16 }}>
-        <StatCard label="Оплачено" value={pending(loading, paid)} />
-        <StatCard label="Пробный" value={pending(loading, trial)} />
-        <StatCard label="Истекло" value={pending(loading, expired)} />
-        <StatCard
-          label="MRR"
-          value={pending(
-            loading,
-            money(tenants.reduce((sum, row) => sum + Number(row.monthly_price || 0), 0)),
-          )}
-        />
-      </div>
-
-      <section className="card" style={{ marginBottom: 18 }}>
-        <div className="section-head">
-          <h3>Тарифные планы</h3>
-          <Link className="btn secondary compact" to="/super/plans">
-            Управление тарифами
-          </Link>
-        </div>
-        <p className="muted" style={{ marginBottom: 12 }}>
-          Создание планов — в разделе «Тарифы». Здесь назначаете их центрам.
-        </p>
-        <div className="plan-board">
-          {activePlans.map((plan) => (
-            <Link key={plan.id} className="plan-card" to="/super/plans">
-              <span className="plan-card-label">{plan.name}</span>
-              <strong>{pending(loading, planCounts[plan.code] || 0)}</strong>
-              <span className="muted">центров</span>
-            </Link>
-          ))}
-          <div className="plan-card is-static">
-            <span className="plan-card-label">Полный пакет</span>
-            <strong>{pending(loading, fullPack)}</strong>
-            <span className="muted">CRM + приложение</span>
-          </div>
-        </div>
-      </section>
-
-      <div className="card">
-        <div className="section-head">
-          <h3>Центры и лицензии</h3>
-        </div>
+      <Figures
+        loading={loading}
+        items={[
+          { label: "Оплачено", value: counts.active },
+          { label: "Пробные", value: counts.trial },
+          { label: "Истекли", value: counts.expired, tone: counts.expired ? "danger" : "" },
+          {
+            label: "Выручка в месяц",
+            value: money(monthlyRevenue(tenants)),
+            hint: "по оплаченным центрам",
+          },
+        ]}
+      />
+      <section className="card">
         {loading ? (
           <LoadingState />
         ) : (
           <DataTable
-            rows={tenants}
-            empty="Нет данных"
+            rows={rows}
+            empty="Центров пока нет"
+            onRowClick={(row) => navigate(`/super/centers?id=${row.id}`)}
             columns={[
               {
                 key: "name",
@@ -218,95 +117,69 @@ export default function LicensesPage() {
                 render: (row) => (
                   <div className="center-cell">
                     <strong>{row.name}</strong>
-                    <span>{row.city || row.slug || "—"}</span>
+                    <span>{row.city || `/${row.slug}`}</span>
                   </div>
+                ),
+              },
+              {
+                key: "licensed_until",
+                title: "Оплачено до",
+                render: (row) => (
+                  <div className="center-cell is-plain">
+                    <strong>{formatDate(row.licensed_until)}</strong>
+                    <span>{leftText(row)}</span>
+                  </div>
+                ),
+              },
+              {
+                key: "license_status",
+                title: "Статус",
+                render: (row) => (
+                  <Badge value={row.license_status} label={LICENSE_LABELS[row.license_status]} />
                 ),
               },
               {
                 key: "plan",
                 title: "Тариф",
                 render: (row) => (
-                  <div className="plan-inline">
-                    {activePlans.map((plan) => (
-                      <button
-                        key={plan.id}
-                        type="button"
-                        className={`plan-mini${row.plan === plan.code ? " is-on" : ""}`}
-                        disabled={busyId === row.id}
-                        onClick={() => setPlan(row, plan.code)}
-                      >
-                        {plan.name}
-                      </button>
-                    ))}
+                  <div className="center-cell is-plain">
+                    <strong>{planName(row.plan, plans)}</strong>
+                    <span>{CYCLE_LABELS[row.billing_cycle] || row.billing_cycle}</span>
                   </div>
                 ),
-              },
-              {
-                key: "products",
-                title: "Подключено",
-                render: (row) => (
-                  <div className="product-chips is-editable">
-                    <button
-                      type="button"
-                      className={`product-chip is-btn${row.includes_crm ? " is-on" : ""}`}
-                      disabled={busyId === row.id}
-                      onClick={() => toggleProduct(row, "includes_crm")}
-                    >
-                      CRM
-                    </button>
-                    <button
-                      type="button"
-                      className={`product-chip is-btn${row.includes_app ? " is-on" : ""}`}
-                      disabled={busyId === row.id}
-                      onClick={() => toggleProduct(row, "includes_app")}
-                    >
-                      Приложение
-                    </button>
-                  </div>
-                ),
-              },
-              {
-                key: "billing_cycle",
-                title: "Цикл",
-                render: (row) => CYCLE_LABELS[row.billing_cycle] || row.billing_cycle,
               },
               {
                 key: "monthly_price",
-                title: "Цена / мес",
+                title: "Цена в месяц",
+                align: "right",
                 render: (row) => money(row.monthly_price, row.currency || "UZS"),
-              },
-              {
-                key: "licensed_until",
-                title: "До",
-                render: (row) => formatDate(row.licensed_until),
-              },
-              {
-                key: "license_status",
-                title: "Статус",
-                render: (row) => (
-                  <Badge
-                    value={row.license_status}
-                    label={LICENSE_LABELS[row.license_status] || row.license_status}
-                  />
-                ),
               },
               {
                 key: "actions",
                 title: "",
+                stopRowClick: true,
                 render: (row) => (
                   <div className="table-actions">
-                    <TextAction onClick={() => extend(row)}>+30 дней</TextAction>
-                    <TextAction onClick={() => navigate(`/super/centers?id=${row.id}`)}>
-                      Карточка
-                    </TextAction>
-                    <TextAction onClick={() => openCenter(row)}>Кабинет</TextAction>
+                    <Button className="secondary compact" onClick={() => setTarget(row)}>
+                      Тариф
+                    </Button>
+                    <Button
+                      className="secondary compact"
+                      busy={busyId === row.id}
+                      onClick={() => extend(row)}
+                    >
+                      +30 дней
+                    </Button>
                   </div>
                 ),
               },
             ]}
           />
         )}
-      </div>
+      </section>
+      {target ? (
+        <TariffDialog center={target} plans={plans} onClose={closeTariff} onSaved={onSaved} />
+      ) : null}
     </div>
   );
 }

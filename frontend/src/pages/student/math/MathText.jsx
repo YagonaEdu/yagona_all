@@ -23,7 +23,7 @@ function renderTex(source, displayMode) {
   try {
     // Inline \frac renders at script size and is hard to read on phones; use the display size.
     const tex = displayMode ? source : source.replace(/\\frac(?![a-zA-Z])/g, "\\dfrac");
-    return katex.renderToString(tex, { throwOnError: false, displayMode, strict: "ignore" });
+    return katex.renderToString(tex, { throwOnError: false, displayMode, strict: "ignore", trust: false, maxExpand: 1000 });
   } catch {
     return `<code>${escapeHtml(source)}</code>`;
   }

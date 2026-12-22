@@ -4,8 +4,14 @@ from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
+from users.admin_login import TwoFactorAdminLoginForm
+
+# The Django admin asks for the same second step as the API (users/admin_login.py).
+admin.site.login_form = TwoFactorAdminLoginForm
+admin.site.login_template = "users/admin_login.html"
+
 urlpatterns = [
-    path("admin/", admin.site.urls),
+    path(getattr(settings, "ADMIN_URL", "admin/"), admin.site.urls),
     path("api/v1/", include("core.urls")),
     path("api/v1/", include("users.urls")),
     path("api/v1/", include("tenants.urls")),

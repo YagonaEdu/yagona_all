@@ -1,0 +1,67 @@
+/* Parent cabinet: the student cabinet's look (student-figma.css) plus a few parent-only blocks. */
+
+.pc-childbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+.pc-childbar-label { font-size: 13px; font-weight: 600; color: var(--fx-muted); }
+.pc-nochild { max-width: 560px; margin: 40px auto; }
+
+/* Weekly summary */
+.pc-report { gap: 14px; }
+.pc-report-text { margin: 0; white-space: pre-line; color: var(--fx-navy); font-size: 14px; line-height: 1.65; }
+.pc-topics { display: grid; gap: 8px; }
+.pc-topics ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pc-pay-hint { margin: 0; font-size: 13px; }
+
+/* Grades with the teacher's comment */
+.pc-grades { display: grid; margin: 0; padding: 0; list-style: none; }
+.pc-grades > li { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--fx-border); }
+.pc-grades > li:first-child { padding-top: 0; }
+.pc-grades > li:last-child { border-bottom: 0; padding-bottom: 0; }
+.pc-grade-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pc-feedback {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--fx-row);
+  color: var(--fx-navy);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.pc-feedback svg { flex: 0 0 auto; margin-top: 3px; color: var(--fx-muted); }
+.pc-feedback em, .pc-comment em { color: var(--fx-muted); font-style: normal; }
+.pc-cancelled { opacity: 0.6; }
+
+/* Tables */
+.pc-nowrap { white-space: nowrap; }
+.pc-cell-note { margin: 4px 0 0; color: var(--fx-muted); font-size: 12px; line-height: 1.4; }
+.pc-comment { min-width: 200px; max-width: 420px; color: var(--fx-navy); line-height: 1.45; }
+
+/* Schedule */
+.pc-weekbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.pc-weeknav { display: flex; align-items: center; gap: 12px; }
+.pc-weeknav strong { min-width: 150px; text-align: center; color: var(--fx-navy); font-size: 15px; }
+.pc-days { display: grid; gap: 16px; }
+.pc-day.is-today { border-color: var(--fx-teal-light); }
+
+/* Progress */
+.pc-legend { display: grid; gap: 10px; flex: 1; margin: 0; padding: 0; list-style: none; }
+.pc-legend li { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--fx-navy); }
+.pc-legend b { margin-left: auto; }
+.pc-legend-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--fx-muted); }
+.pc-legend-dot.is-teal { background: var(--fx-teal); }
+.pc-legend-dot.is-amber { background: var(--fx-amber-bar); }
+.pc-legend-dot.is-red { background: var(--fx-red); }
+.pc-legend-dot.is-blue { background: var(--fx-blue); }
+.pc-summary-copy { display: grid; gap: 12px; flex: 1; }
+.pc-summary-copy p { margin: 0; color: var(--fx-navy); font-size: 14px; }
+
+/* Profile: children */
+.pc-children { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.pc-child { display: grid; gap: 8px; padding: 16px; border: 1px solid var(--fx-border); border-radius: 16px; }
+.pc-child-head { display: flex; align-items: center; gap: 12px; }
+
+@media (max-width: 640px) {
+  .pc-weeknav strong { min-width: 0; }
+  .pc-grade-top { align-items: flex-start; }
+}

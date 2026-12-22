@@ -55,13 +55,27 @@ class Guardian(TenantModel):
     full_name = models.CharField(max_length=200)
     phone = models.CharField(max_length=20)
     email = models.EmailField(blank=True)
+    # The parent's login for the parent cabinet (role "parent" in this centre); none until
+    # the centre gives access.
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="guardian_profiles",
+    )
 
     class Meta:
         ordering = ["full_name"]
         constraints = [
             models.UniqueConstraint(
                 fields=["tenant", "phone"], name="students_unique_guardian_phone"
-            )
+            ),
+            models.UniqueConstraint(
+                fields=["tenant", "user"],
+                condition=Q(user__isnull=False),
+                name="students_unique_tenant_guardian_user",
+            ),
         ]
 
     def save(self, *args, **kwargs):

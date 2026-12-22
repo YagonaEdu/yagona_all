@@ -5,6 +5,7 @@ import { formatWhen } from "@/utils/format";
 import { t } from "@/i18n";
 import { getVocabExamResults } from "./vocabApi";
 import { formatCreated, materialKindLabel, statusLabel, statusTone } from "./materialHelpers";
+import { safeHref } from "@/utils/safeUrl";
 
 export default function MaterialDetailDrawer({
   item,
@@ -68,10 +69,10 @@ export default function MaterialDetailDrawer({
           {item.description ? <p>{item.description}</p> : null}
           <p className="tg-muted">{item.meta}</p>
           {item.link ? (
-            <a href={item.link} target="_blank" rel="noreferrer" className="text-link">{t("tMat.openLink")}</a>
+            <a href={safeHref(item.link)} target="_blank" rel="noreferrer noopener" className="text-link">{t("tMat.openLink")}</a>
           ) : null}
           {item.file ? (
-            <a href={item.file} target="_blank" rel="noreferrer" className="text-link">{t("tMat.openFile")}</a>
+            <a href={safeHref(item.file)} target="_blank" rel="noreferrer noopener" className="text-link">{t("tMat.openFile")}</a>
           ) : null}
           {item.kind === "vocabulary" ? (
             <Button onClick={() => onCreateExam?.(item)}>{t("tMat.createExamFromList")}</Button>

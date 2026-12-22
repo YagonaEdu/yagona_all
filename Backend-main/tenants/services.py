@@ -76,6 +76,7 @@ def _claim_owner_account(user, tenant, password):
     if account_is_private_to(user, tenant):
         if password:
             user.set_password(password)
+            user.must_change_password = True
         user.is_active = True
 
 
@@ -172,6 +173,7 @@ def provision_center(
             password=owner_password,
             first_name=owner_first_name or "",
             last_name=owner_last_name or "",
+            must_change_password=True,
         )
     else:
         _claim_owner_account(user, tenant, owner_password)
@@ -252,7 +254,7 @@ def update_center(
                 raise ValidationError({"slug": "Такой slug уже занят."})
             tenant.slug = candidate or tenant.slug
 
-    if plan is not None:
+    if plan is not None and plan != tenant.plan:
         plan_code, _plan_obj = resolve_plan(plan)
         tenant.plan = plan_code
     if billing_cycle is not None:
@@ -329,6 +331,7 @@ def update_center(
                     password=password,
                     first_name=(owner_first_name or "").strip(),
                     last_name=(owner_last_name or "").strip(),
+                    must_change_password=True,
                 )
             else:
                 _claim_owner_account(user, tenant, password)
@@ -349,15 +352,15 @@ def update_center(
         else:
             user = owner_membership.user
             next_email = email if owner_email is not None else user.email
-            next_phone = phone if owner_phone is not None else user.phone
+            next_phone = (phone or None) if owner_phone is not None else user.phone
             if not next_email and not next_phone:
                 raise ValidationError("Нужен email или телефон владельца центра.")
-            if next_email and next_email != user.email:
-                if User.objects.filter(email=next_email).exclude(pk=user.pk).exists():
+            if next_email != user.email:
+                if next_email and User.objects.filter(email=next_email).exclude(pk=user.pk).exists():
                     raise ValidationError({"owner_email": "Email уже используется."})
                 user.email = next_email
-            if next_phone and next_phone != user.phone:
-                if User.objects.filter(phone=next_phone).exclude(pk=user.pk).exists():
+            if next_phone != user.phone:
+                if next_phone and User.objects.filter(phone=next_phone).exclude(pk=user.pk).exists():
                     raise ValidationError({"owner_phone": "Телефон уже используется."})
                 user.phone = next_phone
             if owner_first_name is not None:
@@ -366,7 +369,8 @@ def update_center(
                 user.last_name = (owner_last_name or "").strip()
             if password:
                 user.set_password(password)
-            user.is_active = True
+                user.must_change_password = True
+            # A blocked account stays blocked: editing the centre's card must not unlock it.
             user.save()
 
     for doc_id in delete_document_ids or []:
