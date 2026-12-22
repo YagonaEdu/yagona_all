@@ -1,11 +1,7 @@
-/* Yagona landing: scroll behaviour and the two calculators.
-   - the roles screen switches with the step being read;
-   - AI tiles follow the mouse with a soft light;
-   - the hours calculator and the pricing slider (prices from yagona.app). */
+/* Yagona landing: the hours calculator and the pricing slider. */
 (function () {
   "use strict";
 
-  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var tr = window.yagonaTr || function () { return ""; };
 
   function fmt(n) {
@@ -35,34 +31,7 @@
     return TIERS[TIERS.length - 1];
   }
 
-  /* ---------- 1. roles: the screen follows the step in the middle ---------- */
-  var steps = Array.prototype.slice.call(document.querySelectorAll(".step[data-step]"));
-  var screens = Array.prototype.slice.call(document.querySelectorAll(".screen-stack .sc"));
-  function showStep(n) {
-    steps.forEach(function (s) { s.classList.toggle("is-on", s.getAttribute("data-step") === n); });
-    screens.forEach(function (s) { s.classList.toggle("is-on", s.getAttribute("data-step") === n); });
-  }
-  if (steps.length && "IntersectionObserver" in window) {
-    var stepIo = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting) showStep(e.target.getAttribute("data-step"));
-      });
-    }, { rootMargin: "-45% 0px -45% 0px" });
-    steps.forEach(function (s) { stepIo.observe(s); });
-  }
-
-  /* ---------- 2. AI tiles: a light that follows the mouse ---------- */
-  if (!reduce) {
-    Array.prototype.forEach.call(document.querySelectorAll(".tile"), function (tile) {
-      tile.addEventListener("pointermove", function (e) {
-        var r = tile.getBoundingClientRect();
-        tile.style.setProperty("--mx", (e.clientX - r.left) + "px");
-        tile.style.setProperty("--my", (e.clientY - r.top) + "px");
-      });
-    });
-  }
-
-  /* ---------- 3. hours lost to manual work (method from yagona.app) ---------- */
+  /* ---------- hours lost to manual work (method from yagona.app) ---------- */
   var cS = document.getElementById("cStudents");
   var cT = document.getElementById("cTeachers");
   function calc() {
@@ -90,7 +59,7 @@
     cT.addEventListener("input", calc);
   }
 
-  /* ---------- 4. pricing slider ---------- */
+  /* ---------- pricing slider ---------- */
   var pS = document.getElementById("pStudents");
   var tierEls = Array.prototype.slice.call(document.querySelectorAll("#tiers .tier"));
   function price() {
@@ -99,7 +68,7 @@
     var tier = tierFor(students);
     document.getElementById("pStudentsOut").textContent = students >= 1200 ? "1 200+" : String(students);
     var label = tierEls.filter(function (el) { return Number(el.getAttribute("data-max")) === tier.max; })[0];
-    tierEls.forEach(function (el) { el.classList.toggle("is-on", el === label); });
+    tierEls.forEach(function (el) { el.classList.toggle("is-on", el === label); el.setAttribute("aria-pressed", String(el === label)); });
     document.getElementById("pTier").textContent = label ? label.querySelector("small").textContent : "";
     document.getElementById("pPrice").textContent = tier.price ? fmt(tier.price) : tr("tFrom");
     document.getElementById("pPer").textContent = tier.price

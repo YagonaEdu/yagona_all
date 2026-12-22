@@ -3,17 +3,18 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Yagona — o‘quv markazi uchun aqlli platforma</title>
-  <meta name="description" content="Yagona — o‘quv markazlari uchun platforma: jadval, davomat, to‘lovlar, uy vazifalari va Yagona AI. Ega, o‘qituvchi, o‘quvchi va ota-onalar uchun bitta ilova." />
-  <meta property="og:title" content="Yagona — markazni boshqarish bitta ilovada" />
-  <meta property="og:description" content="Jadval, davomat, to‘lovlar, uy vazifalari va Yagona AI — bitta ilovada." />
-  <meta property="og:image" content="assets/screens/owner-home.png" />
-  <meta name="theme-color" content="#ffffff" />
-  <link rel="icon" href="assets/yagona-mark.png" />
+  <title>Yagona — o‘quv markazi uchun CRM va mobil ilova</title>
+  <meta name="description" content="O‘quv markazlari uchun CRM: lidlar, jadval, davomat, to‘lovlar va uy vazifalari bitta ilovada. Yagona AI daftarni tekshiradi. 14 kun bepul sinab ko‘ring." />
+  <!-- seo: build.mjs replaces this line with canonical, hreflang, Open Graph and schema.org for each language -->
+  <meta name="theme-color" content="#e6effc" />
+  <link rel="icon" href="assets/favicon.ico" sizes="48x48" />
+  <link rel="icon" href="assets/yagona-mark.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="assets/icon-180.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="mark.css" />
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="skip">Asosiy qismga o‘tish</a>
@@ -22,22 +23,27 @@
   <header class="nav" id="top">
     <div class="wrap nav-row">
       <a class="brand" href="#top" aria-label="Yagona">
-        <img src="assets/yagona-mark.png" alt="" width="30" height="30" />
+        <img src="assets/yagona-mark.svg" alt="" width="30" height="30" />
         <span class="brand-name">Yagona</span>
       </a>
       <nav class="nav-links" aria-label="Menu" id="navLinks">
         <a href="#roles" data-i18n="navProduct">Mahsulot</a>
-        <a href="#why" data-i18n="navHow">Qanday ishlaydi</a>
         <a href="#ai" data-i18n="navAi">Yagona AI</a>
+        <a href="#start" data-i18n="navStart">Ulanish</a>
         <a href="#pricing" data-i18n="navPrice">Narxlar</a>
         <a href="#faq" data-i18n="navFaq">Savollar</a>
+        <div class="nav-more">
+          <a class="btn btn-primary" href="#demo" data-i18n="ctaDemo">Demo so‘rash</a>
+          <a class="btn btn-outline" href="tel:+998946484450">+998 94 648 44 50</a>
+          <a class="btn btn-outline" href="tel:+998908883716">Yagona Admin: +998 90 888 37 16</a>
+        </div>
       </nav>
       <div class="nav-actions">
         <a class="nav-phone" href="tel:+998946484450">+998 94 648 44 50</a>
         <div class="lang" role="group" aria-label="Til / Язык / Language">
-          <button type="button" data-lang="uz" aria-pressed="true">UZ</button>
-          <button type="button" data-lang="ru" aria-pressed="false">RU</button>
-          <button type="button" data-lang="en" aria-pressed="false">EN</button>
+          <a href="?lang=uz" data-lang="uz" hreflang="uz" lang="uz" aria-current="page">UZ</a>
+          <a href="?lang=ru" data-lang="ru" hreflang="ru" lang="ru">RU</a>
+          <a href="?lang=en" data-lang="en" hreflang="en" lang="en">EN</a>
         </div>
         <a class="btn btn-primary nav-cta" href="#demo" data-i18n="ctaDemo">Demo so‘rash</a>
         <button class="burger" type="button" aria-expanded="false" aria-controls="navLinks" aria-label="Menu">
@@ -50,29 +56,35 @@
   <main id="main">
     <!-- ============ Hero: what it is, for whom, and the real product ============ -->
     <section class="hero">
-      <div class="wrap hero-grid">
+      <div class="hero-room"><div class="wrap hero-grid">
         <div class="hero-copy">
-          <p class="eyebrow reveal" data-i18n="heroEyebrow">O‘quv markazlari uchun CRM va mobil ilova</p>
-          <h1 class="hero-title reveal">
+          <p class="eyebrow" data-i18n="heroEyebrow">O‘quv markazlari uchun CRM va mobil ilova</p>
+          <h1 class="hero-title">
             <span data-i18n="heroT1">Markazni boshqarish —</span>
             <span class="accent" data-i18n="heroT2">bitta ilovada.</span>
           </h1>
-          <p class="hero-lead reveal" data-i18n="heroLead">Jadval, davomat, to‘lovlar va uy vazifalari bir joyda. Yagona AI daftarni suratdan tekshiradi, ketishi mumkin bo‘lgan o‘quvchini oldindan ko‘rsatadi va ota-onalarga hisobot yozadi.</p>
-          <div class="hero-cta reveal">
+          <p class="hero-lead" data-i18n="heroLead">Jadval, davomat, to‘lovlar va uy vazifalari bir joyda. Yagona AI daftarni suratdan tekshiradi, ketishi mumkin bo‘lgan o‘quvchini oldindan ko‘rsatadi va ota-onalarga hisobot yozadi.</p>
+          <div class="hero-cta">
             <a class="btn btn-primary btn-lg" href="#demo" data-i18n="ctaTry">14 kun bepul sinash</a>
             <a class="btn btn-outline btn-lg" href="#ai" data-i18n="ctaWatch">AI demoni ko‘rish</a>
           </div>
-          <p class="hero-note reveal" data-i18n="heroNote">Ulash, o‘qitish va qo‘llab-quvvatlash — tarifga kiritilgan</p>
+          <p class="hero-note" data-i18n="heroNote">Ulash, o‘qitish va qo‘llab-quvvatlash tarifga kiritilgan</p>
         </div>
-        <div class="hero-shot reveal">
-          <div class="browser">
-            <div class="browser-bar"><i></i><i></i><i></i><span>yagona.app</span></div>
-            <img src="assets/screens/owner-home.png" alt="Yagona — rahbar kabineti: tushum, qarzlar, AI-dayjest" width="1440" height="900" decoding="async" fetchpriority="high" />
+        <div class="hero-mark" data-mark="hero"><img src="assets/yagona-mark.svg" alt="" width="460" height="460" /></div>
+      </div></div>
+      <div class="hero-stage">
+        <div class="wrap">
+          <div class="hero-shot">
+            <div class="browser">
+              <div class="browser-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+              <img src="assets/screens/owner-billing.webp" srcset="assets/screens/owner-billing-800.webp 800w, assets/screens/owner-billing.webp 1600w" sizes="(max-width: 1200px) 100vw, 1060px" alt="Yagona: to‘lovlar, qarzlar va tushum grafigi" data-i18n-alt="altBilling" width="1600" height="1000" fetchpriority="high" />
+            </div>
+            <img class="hero-phone" src="assets/screens/phone-vocab.webp" alt="Yagona mobil ilovasi: so‘z mashqlari" data-i18n-alt="altPhone" width="560" height="1212" />
           </div>
         </div>
       </div>
       <div class="wrap">
-        <ul class="facts reveal">
+        <ul class="facts">
           <li><b data-i18n="kv1">4 rol</b><span data-i18n="kl1">ega, o‘qituvchi, o‘quvchi va ota-ona — bitta tizimda</span></li>
           <li><b data-i18n="kv2">3 til</b><span data-i18n="kl2">o‘zbek, rus va ingliz tilida</span></li>
           <li><b data-i18n="kv3">5 soniya</b><span data-i18n="kl3">daftarni AI bilan tekshirish</span></li>
@@ -81,16 +93,28 @@
       </div>
     </section>
 
+    <!-- ============ What the mark means: assembled while scrolling (mark.js) ============ -->
+    <section class="story" id="brand">
+      <div class="wrap story-grid">
+        <div class="story-stage"><div class="story-mark" data-mark="story" data-white><img src="assets/yagona-mark.svg" alt="" width="420" height="420" /></div></div>
+        <div class="story-text">
+          <h2 class="story-title" data-i18n="syTitle">Belgimizda uch narsa bor</h2>
+          <div class="story-step"><h3 data-i18n="sy1">Kitob</h3><p data-i18n="sy1t">Darslar, vazifalar va baholar bir joyda yig‘iladi.</p></div>
+          <div class="story-step"><h3 data-i18n="sy2">O‘quvchi</h3><p data-i18n="sy2t">Hammasi uning atrofida: davomat, natijalar va yordam.</p></div>
+          <div class="story-step"><h3 data-i18n="sy3">Markaz</h3><p data-i18n="sy3t">Jadval, to‘lovlar va jamoa bitta tom ostida. Nomimiz ham shundan: Yagona.</p></div>
+        </div>
+      </div>
+    </section>
+
     <!-- ============ Before / after: the business case in plain words ============ -->
     <section class="why" id="why">
       <div class="wrap">
-        <div class="head reveal">
-          <p class="kicker" data-i18n="whyKicker">Nega Yagona</p>
+        <div class="head">
           <h2 data-i18n="whyTitle">Markaz jadval emas, tizim bo‘lib ishlaydi</h2>
           <p class="sub" data-i18n="whySub">Bugun bir ish ikki marta qilinadi: daftardan Excel’ga, Excel’dan Telegram’ga. Yagona’da hammasi bir marta yoziladi va hamma joyda ko‘rinadi.</p>
         </div>
         <div class="ba">
-          <div class="ba-col ba-before reveal">
+          <div class="ba-col ba-before">
             <span class="ba-label" data-i18n="baBefore">Hozir</span>
             <ul>
               <li data-i18n="b1">Davomat daftarda, keyin Excel’ga ko‘chiriladi</li>
@@ -100,7 +124,7 @@
               <li data-i18n="b5">O‘qituvchi kechqurun daftar tekshiradi</li>
             </ul>
           </div>
-          <div class="ba-col ba-after reveal">
+          <div class="ba-col ba-after">
             <span class="ba-label" data-i18n="baAfter">Yagona bilan</span>
             <ul>
               <li data-i18n="a1x">Davomat darsda bir bosishda — hisobot o‘zi tayyor</li>
@@ -114,83 +138,82 @@
       </div>
     </section>
 
-    <!-- ============ Calculator: hours lost to double entry ============ -->
-    <section class="calc" id="calc">
-      <div class="wrap calc-grid">
-        <div class="calc-copy reveal">
-          <p class="kicker" data-i18n="clKicker">O‘z raqamlaringizda hisoblang</p>
-          <h2 data-i18n="clTitle">Qo‘lda ishlarga oyiga qancha vaqt ketadi?</h2>
-          <p class="sub" data-i18n="clSub">Excel o‘zi xalaqit bermaydi — bir narsani ikki marta yozish xalaqit beradi. O‘quvchi va o‘qituvchilar sonini kiriting.</p>
-          <div class="calc-inputs">
-            <label class="range"><span><b data-i18n="clStudents">O‘quvchilar</b><output id="cStudentsOut">60</output></span>
-              <input type="range" id="cStudents" min="10" max="1000" step="10" value="60" /></label>
-            <label class="range"><span><b data-i18n="clTeachers">O‘qituvchilar</b><output id="cTeachersOut">6</output></span>
-              <input type="range" id="cTeachers" min="1" max="60" step="1" value="6" /></label>
-          </div>
-        </div>
-        <div class="calc-result reveal">
-          <small data-i18n="clLost">Har oy qo‘lda ishga ketadi</small>
-          <strong class="calc-hours"><span id="cHours">19</span> <em data-i18n="clHours">soat</em></strong>
-          <p class="calc-days"><span data-i18n="clDays">8 soatlik ish kunida —</span> <b id="cDays">2,3</b></p>
-          <p class="calc-unit" data-i18n="clMin">daqiqa/oy</p>
-          <ul class="calc-rows">
-            <li><span data-i18n="cr1">Jurnal va hisobotlarni jadvalga ko‘chirish</span><b id="cR1">520</b></li>
-            <li><span data-i18n="cr2">To‘lov va abonementlarni qo‘lda solishtirish</span><b id="cR2">240</b></li>
-            <li><span data-i18n="cr3">Javobi allaqachon yozilgan savollarga javob</span><b id="cR3">360</b></li>
-          </ul>
-          <p class="calc-note"><span data-i18n="clPlan">Sizga mos tarif:</span> <b id="cPlan">290 000</b> <span data-i18n="sumMonth">so‘m/oy</span></p>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ Roles: sticky screen, the text scrolls past ============ -->
+    <!-- ============ Roles: one tab per workspace (tabs live in app.js) ============ -->
     <section class="roles" id="roles">
       <div class="wrap">
-        <div class="head reveal">
-          <p class="kicker" data-i18n="howKicker">Qanday ishlaydi</p>
-          <h2 data-i18n="howTitle">Har bir rol — o‘z kabineti</h2>
+        <div class="head">
+          <h2 data-i18n="howTitle">Har bir rol — o‘z kabineti</h2>
+          <p class="sub" data-i18n="howSub">Hamma bitta tizimda ishlaydi, lekin har kim faqat o‘ziga keraklisini ko‘radi.</p>
         </div>
-        <div class="roles-grid">
-          <div class="roles-steps">
-            <article class="step is-on" data-step="0">
-              <span class="step-tag" data-i18n="rOwner">Markaz egasi</span>
-              <h3 data-i18n="o2">Ketish xavfi oldindan</h3>
-              <p data-i18n="o2t">AI qaysi o‘quvchi ketishi mumkinligini, sababini va kimga bugun qo‘ng‘iroq qilishni aytadi. Har dushanba — haftalik AI-dayjest.</p>
-              <img class="step-img" src="assets/screens/owner-home.png" alt="" loading="lazy" decoding="async" />
-            </article>
-            <article class="step" data-step="1">
-              <span class="step-tag" data-i18n="rTeacher">O‘qituvchi</span>
-              <h3 data-i18n="t2">Daftarni suratdan tekshirish</h3>
-              <p data-i18n="t2t">Suratga oling — AI xatolarni topadi va baho taklif qiladi. Davomat bir bosishda, vazifalarni AI tuzadi.</p>
-              <img class="step-img" src="assets/screens/teacher-home.png" alt="" loading="lazy" decoding="async" />
-            </article>
-            <article class="step" data-step="2">
-              <span class="step-tag" data-i18n="rStudent">O‘quvchi</span>
-              <h3 data-i18n="s3">Shaxsiy repetitor 24/7</h3>
-              <p data-i18n="s3t">Har qanday savol — tushuntirish, formulalar va bosqichma-bosqich yechim. Suhbatlar saqlanadi.</p>
-              <img class="step-img" src="assets/screens/student-tutor.png" alt="" loading="lazy" decoding="async" />
-            </article>
-            <article class="step" data-step="3">
-              <span class="step-tag" data-i18n="scPhone">Telefonda</span>
-              <h3 data-i18n="s2">So‘zlarni mashq qilish</h3>
-              <p data-i18n="s2t">Variantni tanlash, tarjimadan so‘zni topish va o‘z gapini tuzish — AI tekshiradi. Hammasi telefonda.</p>
-              <img class="step-img" src="assets/screens/phone-vocab.png" alt="" loading="lazy" decoding="async" />
-            </article>
+        <div class="role-tabs" role="tablist" aria-label="Yagona">
+          <button type="button" role="tab" id="tab-owner" aria-controls="role-owner" aria-selected="true" data-i18n="rOwner">Markaz egasi</button>
+          <button type="button" role="tab" id="tab-teacher" aria-controls="role-teacher" aria-selected="false" tabindex="-1" data-i18n="rTeacher">O‘qituvchi</button>
+          <button type="button" role="tab" id="tab-student" aria-controls="role-student" aria-selected="false" tabindex="-1" data-i18n="rStudent">O‘quvchi</button>
+          <button type="button" role="tab" id="tab-parent" aria-controls="role-parent" aria-selected="false" tabindex="-1" data-i18n="rParent">Ota-ona</button>
+        </div>
+        <div class="role-panels">
+          <div class="role" role="tabpanel" id="role-owner" aria-labelledby="tab-owner">
+            <div class="role-copy">
+              <h3 data-i18n="roH">Markazda nima bo‘layotgani bir ekranda</h3>
+              <p data-i18n="roP">Lidlardan moliyagacha: ma’lumot bir marta kiritiladi, hisobot o‘zi yig‘iladi.</p>
+              <ul class="ticks">
+                <li data-i18n="ro1">Lidlar va sinov darslari</li>
+                <li data-i18n="ro2">Jadval, xonalar va guruhlar</li>
+                <li data-i18n="ro3">To‘lovlar, qarzlar va moliya</li>
+                <li data-i18n="ro4">Haftalik AI-dayjest va ketish xavfi</li>
+              </ul>
+            </div>
+            <div class="browser">
+              <div class="browser-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+              <img src="assets/screens/owner-schedule.webp" srcset="assets/screens/owner-schedule-800.webp 800w, assets/screens/owner-schedule.webp 1600w" sizes="(max-width: 1080px) 100vw, 740px" alt="Dars jadvali: hafta ko‘rinishi" data-i18n-alt="altSchedule" width="1600" height="1000" loading="lazy" decoding="async" />
+            </div>
           </div>
-          <div class="roles-screen" aria-hidden="true">
-            <div class="screen-sticky">
-              <div class="browser screen-frame">
-                <div class="browser-bar"><i></i><i></i><i></i><span>yagona.app</span></div>
-                <div class="screen-stack">
-                  <img class="sc is-on" data-step="0" src="assets/screens/owner-home.png" alt="" decoding="async" />
-                  <img class="sc" data-step="1" src="assets/screens/teacher-home.png" alt="" loading="lazy" decoding="async" />
-                  <img class="sc" data-step="2" src="assets/screens/student-tutor.png" alt="" loading="lazy" decoding="async" />
-                  <div class="sc sc-phones" data-step="3">
-                    <img src="assets/screens/phone-vocab.png" alt="" loading="lazy" decoding="async" />
-                    <img src="assets/screens/phone-tutor.png" alt="" loading="lazy" decoding="async" />
-                  </div>
-                </div>
-              </div>
+          <div class="role" role="tabpanel" id="role-teacher" aria-labelledby="tab-teacher" hidden>
+            <div class="role-copy">
+              <h3 data-i18n="rtH">Darsga ko‘proq, qog‘ozga kamroq vaqt</h3>
+              <p data-i18n="rtP">Davomat, vazifalar va baholar bitta oynada. AI tekshirishga yordam beradi, bahoni o‘qituvchi qo‘yadi.</p>
+              <ul class="ticks">
+                <li data-i18n="rt1">Butun guruh davomati bir bosishda</li>
+                <li data-i18n="rt2">Daftarni suratdan tekshirish</li>
+                <li data-i18n="rt3">Zaif mavzular bo‘yicha yangi vazifalar</li>
+                <li data-i18n="rt4">Materiallar va natijalar guruh bo‘yicha</li>
+              </ul>
+            </div>
+            <div class="browser">
+              <div class="browser-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+              <img src="assets/screens/teacher-journal.webp" srcset="assets/screens/teacher-journal-800.webp 800w, assets/screens/teacher-journal.webp 1600w" sizes="(max-width: 1080px) 100vw, 740px" alt="Guruh jurnali: davomatni belgilash" data-i18n-alt="altJournal" width="1600" height="1000" loading="lazy" decoding="async" />
+            </div>
+          </div>
+          <div class="role" role="tabpanel" id="role-student" aria-labelledby="tab-student" hidden>
+            <div class="role-copy">
+              <h3 data-i18n="rsH">O‘qish telefonda, doim yonida</h3>
+              <p data-i18n="rsP">Jadval, vazifalar va baholar ilovada. Tushunarsiz joyini Yagona AI bosqichma-bosqich tushuntiradi.</p>
+              <ul class="ticks">
+                <li data-i18n="rs1">Uy vazifasini ilovadan topshirish</li>
+                <li data-i18n="rs2">AI-repetitor istalgan vaqtda</li>
+                <li data-i18n="rs3">So‘z mashqlari va imtihonlar</li>
+                <li data-i18n="rs4">O‘zini tekshirish testlari</li>
+              </ul>
+            </div>
+            <div class="browser">
+              <div class="browser-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+              <img src="assets/screens/student-home.webp" srcset="assets/screens/student-home-800.webp 800w, assets/screens/student-home.webp 1600w" sizes="(max-width: 1080px) 100vw, 740px" alt="O‘quvchi kabineti: bosh sahifa" data-i18n-alt="altStudent" width="1600" height="1000" loading="lazy" decoding="async" />
+            </div>
+          </div>
+          <div class="role" role="tabpanel" id="role-parent" aria-labelledby="tab-parent" hidden>
+            <div class="role-copy">
+              <h3 data-i18n="rpH">Ota-ona qo‘ng‘iroqsiz ham xabardor</h3>
+              <p data-i18n="rpP">Farzandi darsga keldimi, qanday baho oldi va qancha to‘lash kerak: hammasi kabinetda.</p>
+              <ul class="ticks">
+                <li data-i18n="rp1">Davomat va baholar</li>
+                <li data-i18n="rp2">O‘qituvchi izohlari</li>
+                <li data-i18n="rp3">Hisoblar va to‘lov tarixi</li>
+                <li data-i18n="rp4">Haftalik hisobot Telegram’da</li>
+              </ul>
+            </div>
+            <div class="browser">
+              <div class="browser-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+              <img src="assets/screens/parent-progress.webp" srcset="assets/screens/parent-progress-800.webp 800w, assets/screens/parent-progress.webp 1600w" sizes="(max-width: 1080px) 100vw, 740px" alt="Ota-ona kabineti: baholar va davomat" data-i18n-alt="altParent" width="1600" height="1000" loading="lazy" decoding="async" />
             </div>
           </div>
         </div>
@@ -200,28 +223,27 @@
     <!-- ============ Yagona AI: the scripted chat that plays like a video (demo.js) ============ -->
     <section class="ai-demo" id="ai">
       <div class="wrap ai-demo-grid">
-        <div class="ai-demo-copy reveal">
-          <p class="kicker" data-i18n="dvKicker">Yagona AI</p>
-          <h2 data-i18n="dvTitle">Savol bering — AI markazingiz ma’lumotlari bilan javob beradi</h2>
-          <p class="sub" data-i18n="dvSub">Markaz egasi, o‘qituvchi, o‘quvchi va ota-ona — har biri o‘z savolini beradi. Yagona AI qanday javob berishini ko‘ring.</p>
+        <div class="ai-demo-copy">
+          <h2 data-i18n="dvTitle">Yagona AI kundalik ishni yengillashtiradi</h2>
+          <p class="sub" data-i18n="dvSub">Ketish xavfi, daftar tekshiruvi, repetitor va ota-onaga hisobot. To‘rtta misolda ko‘ring.</p>
           <ul class="ticks">
-            <li data-i18n="dv1">Davomat, to‘lov va baholarni o‘zi biladi</li>
+            <li data-i18n="dv1">Davomat, to‘lov va baholarga tayanadi</li>
             <li data-i18n="dv2">O‘zbek, rus yoki ingliz tilida javob beradi</li>
             <li data-i18n="dv3">Yakuniy qaror — har doim insonda</li>
           </ul>
         </div>
-        <div class="player reveal" id="player">
+        <div class="player" id="player">
           <div class="player-scenes" aria-label="Demo">
             <button type="button" class="scene-btn" data-scene="0"><span class="scene-fill"></span><b data-i18n="rOwner">Markaz egasi</b></button>
             <button type="button" class="scene-btn" data-scene="1"><span class="scene-fill"></span><b data-i18n="rTeacher">O‘qituvchi</b></button>
             <button type="button" class="scene-btn" data-scene="2"><span class="scene-fill"></span><b data-i18n="rStudent">O‘quvchi</b></button>
-            <button type="button" class="scene-btn" data-scene="3"><span class="scene-fill"></span><b data-i18n="rParent">Ota-ona</b></button>
+            <button type="button" class="scene-btn" data-scene="3"><span class="scene-fill"></span><b data-i18n="scParent">Hisobot</b></button>
           </div>
           <div class="player-window">
             <div class="player-head">
-              <span class="ai-badge"><img src="assets/yagona-mark.png" alt="" width="20" height="20" /></span>
+              <span class="ai-badge"><img src="assets/yagona-mark.svg" alt="" width="20" height="20" /></span>
               <span class="player-title"><b>Yagona AI</b><small id="playerWho"></small></span>
-              <span class="live"><i></i><span data-i18n="dvLive">jonli demo</span></span>
+              <span class="live"><i></i><span data-i18n="dvLive">namuna</span></span>
             </div>
             <div class="player-chat" id="playerChat" aria-live="polite"></div>
             <div class="player-input">
@@ -236,37 +258,46 @@
               <svg class="i-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>
             </button>
             <button type="button" class="pc-btn" id="playerRestart" aria-label="Restart"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></svg></button>
-            <span class="pc-note" data-i18n="dvNote">Demo ssenariy — haqiqiy ekranlar ilovada.</span>
+            <span class="pc-note" data-i18n="dvNote">Misol suhbat ko‘rinishida. Ilovada har bir funksiyaning o‘z bo‘limi bor.</span>
           </div>
         </div>
       </div>
+      <div class="wrap">
+        <ul class="tools">
+          <li><h3 data-i18n="ai1">Daftarni tekshirish</h3><p data-i18n="ai1t">Suratdan xatolar, «qayerda — nima — qanday to‘g‘ri» va baho taklifi. Surat saqlanmaydi.</p></li>
+          <li><h3 data-i18n="ai2">Ketish xavfi</h3><p data-i18n="ai2t">Davomat, to‘lov va baholarga qarab kim ketishi mumkinligi va bugun kimga qo‘ng‘iroq qilish kerakligi.</p></li>
+          <li><h3 data-i18n="ai3">Ota-onaga hisobot</h3><p data-i18n="ai3t">Haftalik iliq hisobot — o‘qituvchi tahrirlaydi va Telegram’ga yuboradi.</p></li>
+          <li><h3 data-i18n="ai4">Shaxsiy repetitor</h3><p data-i18n="ai4t">Istalgan savolga bosqichma-bosqich javob, rasm va fayl tahlili, o‘quvchining o‘z o‘qishini tahlil qilish.</p></li>
+          <li><h3 data-i18n="ai5">Topshiriq generatori</h3><p data-i18n="ai5t">Guruhning zaif mavzularidan yangi vazifalar. AI xato qilsa — kod javobni tuzatadi.</p></li>
+          <li><h3 data-i18n="ai6">So‘z mashqlari</h3><p data-i18n="ai6t">Leitner tizimi bo‘yicha takrorlash, test va o‘z gapini tuzish — AI gapni tekshiradi.</p></li>
+        </ul>
+      </div>
     </section>
 
-    <!-- ============ AI: bento ============ -->
-    <section class="ai-sec" id="ai-tools">
-      <div class="wrap">
-        <div class="head center reveal">
-          <p class="kicker" data-i18n="aiKicker">Yagona AI</p>
-          <h2 data-i18n="aiTitle2">Olti AI yordamchi. Bitta platforma.</h2>
-          <p class="sub" data-i18n="aiSub">Har bir AI funksiya markazdagi aniq muammoni hal qiladi. Yakuniy qarorni har doim inson qabul qiladi.</p>
+    <!-- ============ Calculator: hours lost to double entry ============ -->
+    <section class="calc" id="calc">
+      <div class="wrap calc-grid">
+        <div class="calc-copy">
+          <h2 data-i18n="clTitle">Qo‘lda ishlarga oyiga qancha vaqt ketadi?</h2>
+          <p class="sub" data-i18n="clSub">Excel o‘zi xalaqit bermaydi — bir narsani ikki marta yozish xalaqit beradi. O‘quvchi va o‘qituvchilar sonini kiriting.</p>
+          <div class="calc-inputs">
+            <label class="range"><span><b data-i18n="clStudents">O‘quvchilar</b><output id="cStudentsOut">60</output></span>
+              <input type="range" id="cStudents" min="10" max="1000" step="10" value="60" /></label>
+            <label class="range"><span><b data-i18n="clTeachers">O‘qituvchilar</b><output id="cTeachersOut">6</output></span>
+              <input type="range" id="cTeachers" min="1" max="60" step="1" value="6" /></label>
+          </div>
         </div>
-        <div class="bento">
-          <article class="tile tile-xl reveal">
-            
-            <h3 data-i18n="ai1">Daftarni tekshirish</h3>
-            <p data-i18n="ai1t">Suratdan xatolar, «qayerda — nima — qanday to‘g‘ri» va baho taklifi. Surat saqlanmaydi.</p>
-            <div class="tile-visual check-visual" aria-hidden="true">
-              <div class="cv-paper"><p>2x + 3 = 11</p><p class="bad">2x = 11 + 3</p><p>x = 7</p></div>
-              <div class="cv-res"><strong>3 / 5</strong><span class="cv-fix">x = 4</span></div>
-            </div>
-          </article>
-          <article class="tile reveal"><h3 data-i18n="ai2">Ketish xavfi</h3><p data-i18n="ai2t">Davomat, to‘lov va baholarga qarab kim ketishi mumkinligi va bugun kimga qo‘ng‘iroq qilish kerakligi.</p></article>
-          <article class="tile reveal"><h3 data-i18n="ai3">Ota-onaga hisobot</h3><p data-i18n="ai3t">Haftalik iliq hisobot — o‘qituvchi tahrirlaydi va Telegram’ga yuboradi.</p></article>
-          <article class="tile reveal"><h3 data-i18n="ai4">Shaxsiy repetitor</h3><p data-i18n="ai4t">Istalgan savolga bosqichma-bosqich javob, rasm va fayl tahlili, o‘quvchining o‘z o‘qishini tahlil qilish.</p></article>
-          <article class="tile reveal"><h3 data-i18n="ai5">Topshiriq generatori</h3><p data-i18n="ai5t">Guruhning zaif mavzularidan yangi vazifalar. AI xato qilsa — kod javobni tuzatadi.</p></article>
-          <article class="tile tile-wide reveal"><h3 data-i18n="ai6">So‘z mashqlari</h3><p data-i18n="ai6t">Leitner tizimi bo‘yicha takrorlash, test va o‘z gapini tuzish — AI gapni tekshiradi.</p>
-            <div class="chips" aria-hidden="true"><span>achievement</span><span class="ok">yutuq ✓</span><span>confident</span><span>deadline</span></div>
-          </article>
+        <div class="calc-result">
+          <small data-i18n="clLost">Har oy qo‘lda ishga ketadi</small>
+          <strong class="calc-hours"><span id="cHours">19</span> <em data-i18n="clHours">soat</em></strong>
+          <p class="calc-days"><span data-i18n="clDays">8 soatlik ish kunida —</span> <b id="cDays">2,3</b></p>
+          <p class="calc-unit" data-i18n="clMin">daqiqa/oy</p>
+          <ul class="calc-rows">
+            <li><span data-i18n="cr1">Jurnal va hisobotlarni jadvalga ko‘chirish</span><b id="cR1">516</b></li>
+            <li><span data-i18n="cr2">To‘lov va abonementlarni qo‘lda solishtirish</span><b id="cR2">240</b></li>
+            <li><span data-i18n="cr3">Javobi allaqachon yozilgan savollarga javob</span><b id="cR3">360</b></li>
+          </ul>
+          <p class="calc-note"><span data-i18n="clPlan">Sizga mos tarif:</span> <b id="cPlan">420 000</b> <span data-i18n="sumMonth">so‘m/oy</span></p>
         </div>
       </div>
     </section>
@@ -274,14 +305,13 @@
     <!-- ============ Onboarding: three steps ============ -->
     <section class="steps3" id="start">
       <div class="wrap">
-        <div class="head center reveal">
-          <p class="kicker" data-i18n="stKicker">Qanday ulaymiz</p>
+        <div class="head">
           <h2 data-i18n="stTitle">Bir haftada ishlaydigan kabinet</h2>
         </div>
         <ol class="timeline">
-          <li class="reveal"><span class="tl-day" data-i18n="stD1">1-kun</span><b data-i18n="st1">Markazni ulaymiz</b><p data-i18n="st1t">Markaz kabineti, egasi va litsenziya: CRM + ilova.</p></li>
-          <li class="reveal"><span class="tl-day" data-i18n="stD3">3-kun</span><b data-i18n="st2">Ishni sozlaymiz</b><p data-i18n="st2t">Xodimlar va rollar, kurslar, guruhlar, lidlar va jadval. Ro‘yxatni Excel’dan yuklaymiz.</p></li>
-          <li class="reveal"><span class="tl-day" data-i18n="stD7">7-kun</span><b data-i18n="st3">O‘quvchilarga ochamiz</b><p data-i18n="st3t">Har bir o‘quvchiga ilovaga kirish. Markaz hammasini vebda ko‘radi.</p></li>
+          <li><span class="tl-day" data-i18n="stD1">1-kun</span><b data-i18n="st1">Markazni ulaymiz</b><p data-i18n="st1t">Markaz kabineti, egasi va litsenziya: CRM + ilova.</p></li>
+          <li><span class="tl-day" data-i18n="stD3">3-kun</span><b data-i18n="st2">Ishni sozlaymiz</b><p data-i18n="st2t">Xodimlar va rollar, kurslar, guruhlar, lidlar va jadval. Ro‘yxatni Excel’dan yuklaymiz.</p></li>
+          <li><span class="tl-day" data-i18n="stD7">7-kun</span><b data-i18n="st3">O‘quvchilarga ochamiz</b><p data-i18n="st3t">Har bir o‘quvchiga ilovaga kirish. Markaz hammasini vebda ko‘radi.</p></li>
         </ol>
       </div>
     </section>
@@ -289,13 +319,12 @@
     <!-- ============ Pricing ============ -->
     <section class="pricing" id="pricing">
       <div class="wrap">
-        <div class="head center reveal">
-          <p class="kicker" data-i18n="pKicker">Tariflar</p>
+        <div class="head">
           <h2 data-i18n="pTitle">Narx faqat o‘quvchilar soniga bog‘liq</h2>
           <p class="sub" data-i18n="pSub">Barcha modullar har bir tarifda. Faqat faol o‘quvchilar — amaldagi abonementi borlar hisoblanadi.</p>
         </div>
 
-        <div class="price-pick reveal">
+        <div class="price-pick">
           <label class="range wide"><span><b data-i18n="pHow">Markazingizda nechta o‘quvchi?</b><output id="pStudentsOut">80</output></span>
             <input type="range" id="pStudents" min="10" max="1200" step="10" value="80" /></label>
           <div class="price-now">
@@ -305,31 +334,31 @@
           </div>
         </div>
 
-        <div class="tiers reveal" id="tiers">
-          <div class="tier" data-max="50"><small data-i18n="t50">50 tagacha</small><b>290 000</b></div>
-          <div class="tier" data-max="100"><small data-i18n="t100">100 tagacha</small><b>420 000</b></div>
-          <div class="tier" data-max="150"><small data-i18n="t150">150 tagacha</small><b>560 000</b></div>
-          <div class="tier" data-max="200"><small data-i18n="t200">200 tagacha</small><b>690 000</b></div>
-          <div class="tier" data-max="300"><small data-i18n="t300">300 tagacha</small><b>890 000</b></div>
-          <div class="tier" data-max="500"><small data-i18n="t500">500 tagacha</small><b>1 150 000</b></div>
-          <div class="tier" data-max="1000"><small data-i18n="t1000">1 000 tagacha</small><b>1 450 000</b></div>
-          <div class="tier" data-max="99999"><small data-i18n="tMore">1 000 dan ko‘p</small><b data-i18n="tFrom">2 800 000 dan</b></div>
+        <div class="tiers" id="tiers">
+          <button type="button" class="tier" data-max="50"><small data-i18n="t50">50 tagacha</small><b>290 000</b></button>
+          <button type="button" class="tier" data-max="100"><small data-i18n="t100">100 tagacha</small><b>420 000</b></button>
+          <button type="button" class="tier" data-max="150"><small data-i18n="t150">150 tagacha</small><b>560 000</b></button>
+          <button type="button" class="tier" data-max="200"><small data-i18n="t200">200 tagacha</small><b>690 000</b></button>
+          <button type="button" class="tier" data-max="300"><small data-i18n="t300">300 tagacha</small><b>890 000</b></button>
+          <button type="button" class="tier" data-max="500"><small data-i18n="t500">500 tagacha</small><b>1 150 000</b></button>
+          <button type="button" class="tier" data-max="1000"><small data-i18n="t1000">1 000 tagacha</small><b>1 450 000</b></button>
+          <button type="button" class="tier" data-max="99999"><small data-i18n="tMore">1 000 dan ko‘p</small><b data-i18n="tFrom">2 800 000 dan</b></button>
         </div>
 
         <div class="price-cards">
-          <article class="pc reveal">
+          <article class="pc">
             <span class="pc-tag" data-i18n="pTrial">Sinov</span>
             <h3 data-i18n="pTrialT">14 kun bepul</h3>
             <ul><li data-i18n="pc1">Markaz CRM’i</li><li data-i18n="pc2">Xodimlar kabineti</li><li data-i18n="pc3">O‘quvchi ilovasi va Yagona AI</li></ul>
             <a class="btn btn-outline" href="#demo" data-i18n="pTry">Sinab ko‘rish</a>
           </article>
-          <article class="pc pc-main reveal">
+          <article class="pc pc-main">
             <span class="pc-tag" data-i18n="pAll">Qo‘shimcha to‘lovsiz</span>
             <h3 data-i18n="pAllT">Hammasi kiritilgan</h3>
             <ul><li data-i18n="pc4">CRM, o‘quvchilar, jadval, davomat, to‘lovlar</li><li data-i18n="pc5">Barcha filiallar va xodimlar — qo‘shimcha to‘lovsiz</li><li data-i18n="pc6">Ulash, o‘qitish va qo‘llab-quvvatlash</li></ul>
             <a class="btn btn-primary" href="#demo" data-i18n="pConnect">Ulash</a>
           </article>
-          <article class="pc reveal">
+          <article class="pc">
             <span class="pc-tag" data-i18n="pPay">To‘lov</span>
             <h3 data-i18n="pPayT">Oylik, muddatsiz</h3>
             <ul><li data-i18n="pc7">Bir yilga to‘lasangiz — 14 oy ishlaysiz</li><li data-i18n="pc8">O‘quvchilaringiz to‘lovidan foiz olmaymiz</li><li data-i18n="pc9">Ma’lumotlar istalgan vaqtda Excel’ga</li></ul>
@@ -342,16 +371,15 @@
     <!-- ============ FAQ ============ -->
     <section class="faq" id="faq">
       <div class="wrap faq-grid">
-        <div class="head reveal">
-          <p class="kicker" data-i18n="faqKicker">Savollar</p>
+        <div class="head">
           <h2 data-i18n="faqTitle">Ko‘p beriladigan savollar</h2>
         </div>
         <div class="faq-list">
-          <details class="reveal"><summary data-i18n="q1">Ishga tushirish qancha vaqt oladi?</summary><p data-i18n="q1a">Markaz, guruhlar va o‘quvchilarni bir kunda kiritish mumkin. Ro‘yxatni Excel’dan yuklash ham mumkin — qolganini birga sozlaymiz.</p></details>
-          <details class="reveal"><summary data-i18n="q2">AI baholarni o‘zi qo‘yadimi?</summary><p data-i18n="q2a">Yo‘q. AI faqat taklif beradi va xatolarni ko‘rsatadi. Yakuniy bahoni har doim o‘qituvchi tasdiqlaydi.</p></details>
-          <details class="reveal"><summary data-i18n="q3">Ma’lumotlar xavfsizmi?</summary><p data-i18n="q3a">Har bir markazning ma’lumotlari boshqalaridan ajratilgan. Daftar surati saqlanmaydi, AI’ga faqat kerakli ma’lumot yuboriladi.</p></details>
-          <details class="reveal"><summary data-i18n="q4">Bir nechta filial bo‘lsa-chi?</summary><p data-i18n="q4a">Bir akkaunt bilan bir nechta markaz yoki filial o‘rtasida ikki bosishda o‘tish mumkin.</p></details>
-          <details class="reveal"><summary data-i18n="q5">Internet sekin bo‘lsa ishlaydimi?</summary><p data-i18n="q5a">Ha. Ilova yengil, sahifalar tez ochiladi, AI javob bera olmasa tayyor shablon ishlaydi.</p></details>
+          <details><summary data-i18n="q1">Ishga tushirish qancha vaqt oladi?</summary><p data-i18n="q1a">Markaz, guruhlar va o‘quvchilarni bir kunda kiritish mumkin. Ro‘yxatni Excel’dan yuklash ham mumkin — qolganini birga sozlaymiz.</p></details>
+          <details><summary data-i18n="q2">AI baholarni o‘zi qo‘yadimi?</summary><p data-i18n="q2a">Yo‘q. AI faqat taklif beradi va xatolarni ko‘rsatadi. Yakuniy bahoni har doim o‘qituvchi tasdiqlaydi.</p></details>
+          <details><summary data-i18n="q3">Ma’lumotlar xavfsizmi?</summary><p data-i18n="q3a">Har bir markazning ma’lumotlari boshqalaridan ajratilgan. Daftar surati saqlanmaydi, AI’ga faqat kerakli ma’lumot yuboriladi.</p></details>
+          <details><summary data-i18n="q4">Bir nechta filial bo‘lsa-chi?</summary><p data-i18n="q4a">Bir akkaunt bilan bir nechta markaz yoki filial o‘rtasida ikki bosishda o‘tish mumkin.</p></details>
+          <details><summary data-i18n="q5">Internet sekin bo‘lsa ishlaydimi?</summary><p data-i18n="q5a">Ha. Ilova yengil, sahifalar tez ochiladi, AI javob bera olmasa tayyor shablon ishlaydi.</p></details>
         </div>
       </div>
     </section>
@@ -359,21 +387,24 @@
     <!-- ============ CTA ============ -->
     <section class="cta" id="demo">
       <div class="wrap">
-        <div class="cta-box reveal">
+        <div class="cta-box">
           <div class="cta-copy">
             <h2 data-i18n="ctaTitle">Markazingizda sinab ko‘ring</h2>
             <p data-i18n="ctaSub">Qisqa demo ko‘rsatamiz, savollaringizga javob beramiz va markazingiz uchun sozlab beramiz.</p>
           </div>
+          <div class="cta-mark" data-mark="form" data-white></div>
           <form class="cta-form" id="demoForm" novalidate>
             <label><span data-i18n="fName">Ismingiz</span><input name="name" autocomplete="name" required /></label>
             <label><span data-i18n="fPhone">Telefon</span><input name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+998 __ ___ __ __" required /></label>
             <label><span data-i18n="fCenter">Markaz nomi</span><input name="center" autocomplete="organization" /></label>
             <button class="btn btn-primary btn-lg" type="submit" data-i18n="fSendTg">Telegram orqali yuborish</button>
-            <p class="form-note" id="formNote" data-i18n="fNoteTg">Ariza Telegram’da tayyor xabar bo‘lib ochiladi — faqat «Yuborish»ni bosing.</p>
+            <p class="form-note" id="formNote" role="status" data-i18n="fNoteTg">Ariza Telegram’da tayyor xabar bo‘lib ochiladi — faqat «Yuborish»ni bosing.</p>
           </form>
           <div class="cta-contacts">
-            <a href="tel:+998946484450"><span data-i18n="cCall">Qo‘ng‘iroq</span> · +998 94 648 44 50</a>
-            <a href="mailto:hello@yagona.app">hello@yagona.app</a>
+            <a href="https://t.me/yagona_app" target="_blank" rel="noopener"><small>Telegram</small>@yagona_app</a>
+            <a href="tel:+998946484450"><small data-i18n="cCall">Qo‘ng‘iroq</small>+998 94 648 44 50</a>
+            <a href="tel:+998908883716"><small>Yagona Admin</small>+998 90 888 37 16</a>
+            <a href="mailto:hello@yagona.app"><small>Email</small>hello@yagona.app</a>
           </div>
         </div>
       </div>
@@ -383,13 +414,15 @@
   <footer class="footer">
     <div class="wrap foot-row">
       <a class="brand" href="#top">
-        <img src="assets/yagona-mark.png" alt="" width="26" height="26" />
+        <img src="assets/yagona-mark.svg" alt="" width="26" height="26" />
         <span class="brand-name">Yagona</span>
       </a>
       <nav class="foot-links">
         <a href="#roles" data-i18n="navProduct">Mahsulot</a>
         <a href="#ai" data-i18n="navAi">Yagona AI</a>
+        <a href="#pricing" data-i18n="navPrice">Narxlar</a>
         <a href="#faq" data-i18n="navFaq">Savollar</a>
+        <a href="https://t.me/yagona_app" target="_blank" rel="noopener">Telegram</a>
       </nav>
       <p class="copy">© <span id="year">2026</span> Yagona · yagona.app</p>
     </div>
@@ -398,5 +431,6 @@
   <script src="demo.js"></script>
   <script src="app.js"></script>
   <script src="motion.js"></script>
+  <script src="mark.js"></script>
 </body>
 </html>

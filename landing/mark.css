@@ -1,0 +1,50 @@
+/* The living Yagona mark (mark.js). The same poses as frontend/src/styles/living-mark.css. Poses are plain transitions, so any
+   mood can interrupt another without a jump. Origins are in viewBox units. */
+.ym { display: block; overflow: visible; }
+
+.ym-page { transform-origin: 512px 900px; transition: transform 1s cubic-bezier(0.22, 1, 0.36, 1); }
+.ym-page-left { transform: rotate(34deg); }
+.ym-page-right { transform: rotate(-34deg); }
+.ym:is(.is-awake, .is-book) .ym-page { transform: rotate(0); }
+
+.ym-ball { transform: translateY(230px); transition: transform 0.95s cubic-bezier(0.3, 1.25, 0.5, 1); }
+.ym:is(.is-awake, .is-ball) .ym-ball { transform: none; transition-delay: 0.3s; }
+
+.ym-pen path { fill: none; stroke: #fff; stroke-width: 112; stroke-linejoin: round; stroke-dasharray: 1 2; stroke-dashoffset: 1; transition: stroke-dashoffset 1.1s cubic-bezier(0.6, 0, 0.3, 1) 0.55s; }
+.ym:is(.is-awake, .is-arch) .ym-pen path { stroke-dashoffset: 0; }
+
+.ym-light { transform: scale(0); transform-origin: 512px 480px; transition: transform 1s cubic-bezier(0.3, 0, 0.3, 1) 1.15s; }
+.ym:is(.is-awake, .is-arch) .ym-light { transform: none; }
+
+.ym-float { animation: ym-float 5.5s ease-in-out 2.4s infinite; }
+@keyframes ym-float { 50% { transform: translateY(-12px); } }
+
+.ym-gaze { transform: translate(var(--gx, 0), var(--gy, 0)); transition: transform 0.35s ease-out; }
+.ym-hop { animation: ym-hop 0.7s cubic-bezier(0.3, 0, 0.4, 1); }
+@keyframes ym-hop { 35% { transform: translateY(-190px); } 72% { transform: translateY(14px); } }
+
+
+/* moods */
+.ym.is-look .ym-ball { transform: translate(26px, 12px); transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+.ym.is-cover .ym-page { transition-duration: 0.6s; }
+.ym.is-cover .ym-page-left { transform: rotate(11deg); }
+.ym.is-cover .ym-page-right { transform: rotate(-11deg); }
+.ym.is-cover .ym-ball { transform: translateY(205px); transition: transform 0.45s ease-out; }
+.ym.is-no .ym-shake { animation: ym-no 0.55s ease-in-out; }
+@keyframes ym-no {
+  20%, 60% { transform: translateX(-30px); }
+  40%, 80% { transform: translateX(30px); }
+}
+
+
+/* one-colour version for blue and navy backgrounds */
+.ym-white .ym-f-arch, .ym-white .ym-f-l1 { fill: #fff; }
+.ym-white .ym-f-lattice { fill: #bcd2fb; }
+.ym-white .ym-f-l2 { fill: #dbe7fd; }
+.ym-white .ym-f-r1 { fill: #a9c5f9; }
+.ym-white .ym-f-r2 { fill: #c6d9fc; }
+.ym-white .ym-f-ball { fill: #45e3d3; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ym * { animation: none !important; transition: none !important; }
+}

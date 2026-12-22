@@ -10,11 +10,11 @@
     uz: [
       {
         who: "Dilshod · markaz egasi",
-        user: "Markazim uchun qaysi CRM’ni tanlasam to‘g‘ri bo‘ladi? Hozir Excel va Telegram guruhlarda ishlayapmiz.",
+        user: "Bu hafta kimga qo‘ng‘iroq qilishim kerak?",
         ai: [
-          { p: "Yaxshi savol. Tanlashda **4 narsaga** qarang:" },
-          { ol: ["Davomat, to‘lov va vazifalar **bitta joyda**", "O‘qituvchi uchun **tezlik** — davomat bir bosishda", "Ota-onalar bilan **avtomatik aloqa**", "**O‘zbek tilida** va telefonda ishlashi"] },
-          { p: "Yagona bularning hammasini qiladi. Bonus: AI qaysi o‘quvchi ketishi mumkinligini **oldindan** ko‘rsatadi — markazingizdagi misol:" },
+          { p: "Davomat, to‘lov va baholarni solishtirdim. **Uch o‘quvchi** ketishi mumkin:" },
+          { ol: ["**Bekzod** — oxirgi 4 darsdan 3 tasiga kelmadi", "**Madina** — to‘lov 12 kunga kechikdi", "**Jasur** — baholari ikki hafta ketma-ket tushdi"] },
+          { p: "Bekzoddan boshlang: ota-onasiga bugun qo‘ng‘iroq qiling va qoldirgan darslarini qayta o‘tishni taklif qiling." },
         ],
         card: { value: "3", label: "o‘quvchi ketishi mumkin — bugun qo‘ng‘iroq qiling", tag: "Ketish xavfi", tone: "red" },
       },
@@ -40,18 +40,18 @@
       {
         who: "Nodira · o‘qituvchi",
         user: "Sardorning ota-onasiga haftalik hisobot tayyorla",
-        ai: [{ p: "Tayyor. Telegram’ga **yuborildi:**" }],
+        ai: [{ p: "Tayyor. **Tasdiqlasangiz**, Telegram’ga yuboraman:" }],
         tg: ["Assalomu alaykum! Sardorning haftalik hisoboti:", "Davomat: 5 darsdan 5 tasi ✓", "Baholar: matematika 4,6 · ingliz tili 4,8", "E’tibor bering: Past Simple — uyda 10 daqiqa yetarli."],
       },
     ],
     ru: [
       {
         who: "Дильшод · владелец центра",
-        user: "Какую CRM выбрать для моего центра? Сейчас работаем в Excel и Telegram-группах.",
+        user: "Кому мне позвонить на этой неделе?",
         ai: [
-          { p: "Хороший вопрос. При выборе смотрите на **4 вещи:**" },
-          { ol: ["Посещаемость, оплаты и задания **в одном месте**", "**Скорость** для учителя — посещаемость в одно нажатие", "**Автоматическая связь** с родителями", "Работа **на узбекском** и с телефона"] },
-          { p: "Yagona делает всё это. Бонус: AI **заранее** показывает, кто из учеников может уйти — пример из вашего центра:" },
+          { p: "Сравнил посещаемость, оплаты и оценки. Могут уйти **три ученика:**" },
+          { ol: ["**Бекзод** — пропустил 3 из последних 4 уроков", "**Мадина** — оплата просрочена на 12 дней", "**Жасур** — оценки падают вторую неделю подряд"] },
+          { p: "Начните с Бекзода: позвоните родителям сегодня и предложите отработать пропущенные уроки." },
         ],
         card: { value: "3", label: "ученика могут уйти — позвоните сегодня", tag: "Риск ухода", tone: "red" },
       },
@@ -77,18 +77,18 @@
       {
         who: "Нодира · учитель",
         user: "Подготовь недельный отчёт родителям Сардора",
-        ai: [{ p: "Готово. **Отправлено** в Telegram:" }],
+        ai: [{ p: "Готово. **Подтвердите**, и отправлю в Telegram:" }],
         tg: ["Здравствуйте! Недельный отчёт Сардора:", "Посещаемость: 5 из 5 уроков ✓", "Оценки: математика 4,6 · английский 4,8", "Обратите внимание: Past Simple — дома хватит 10 минут."],
       },
     ],
     en: [
       {
         who: "Dilshod · centre owner",
-        user: "Which CRM should I choose for my centre? Right now we use Excel and Telegram groups.",
+        user: "Who should I call this week?",
         ai: [
-          { p: "Good question. Look at **4 things:**" },
-          { ol: ["Attendance, payments and homework **in one place**", "**Speed** for teachers — attendance in one tap", "**Automatic contact** with parents", "Works **in Uzbek** and on the phone"] },
-          { p: "Yagona does all of it. Bonus: AI shows **in advance** which students may leave — an example from your centre:" },
+          { p: "I compared attendance, payments and grades. **Three students** may leave:" },
+          { ol: ["**Bekzod** — missed 3 of the last 4 lessons", "**Madina** — payment is 12 days late", "**Jasur** — grades have dropped two weeks in a row"] },
+          { p: "Start with Bekzod: call the parents today and offer to make up the missed lessons." },
         ],
         card: { value: "3", label: "students may leave — call them today", tag: "Churn risk", tone: "red" },
       },
@@ -114,7 +114,7 @@
       {
         who: "Nodira · teacher",
         user: "Prepare a weekly report for Sardor's parents",
-        ai: [{ p: "Done. **Sent** to Telegram:" }],
+        ai: [{ p: "Done. **Confirm** and I will send it to Telegram:" }],
         tg: ["Hello! Sardor's weekly report:", "Attendance: 5 of 5 lessons ✓", "Grades: maths 4.6 · English 4.8", "Focus on: Past Simple — 10 minutes at home is enough."],
       },
     ],
@@ -166,7 +166,7 @@
   function badge() {
     var b = el("span", "ai-badge");
     var img = el("img");
-    img.src = "assets/yagona-mark.png";
+    img.src = (document.documentElement.getAttribute("data-base") || "") + "assets/yagona-mark.svg";
     img.alt = "";
     b.appendChild(img);
     return b;
@@ -209,7 +209,7 @@
     var box = el("div", "pm pm-tg");
     var head = el("div", "pm-tg-head");
     var img = document.createElement("img");
-    img.src = "assets/yagona-mark.png";
+    img.src = (document.documentElement.getAttribute("data-base") || "") + "assets/yagona-mark.svg";
     img.alt = "";
     img.width = 22;
     img.height = 22;
